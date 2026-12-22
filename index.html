@@ -79,7 +79,8 @@ main{padding:14px;max-width:720px;margin:0 auto}
 <main>
   <div id="status" class="msg">読み込み中…</div>
 
-  <section class="panel on" id="p-check">
+  <section class="panel on pop" id="p-check">
+    <h2 class="poph">買う前チェック</h2>
     <style>.big{font-size:18px;padding:12px 14px}</style>
     <div class="qrow"><input type="text" id="q" class="big" placeholder="タイトル・著者・ISBN で検索" autocomplete="off"><button id="qMic" class="qb" aria-label="声で入力">🎤</button><button id="qCam" class="qb" aria-label="バーコードで探す">📷</button></div>
     <style>.qrow{display:flex;gap:6px}.qrow #q{flex:1;min-width:0}.qb{flex:0 0 auto;width:52px;font-size:22px;background:#fff;border:3px solid #111;box-shadow:3px 3px 0 #111;cursor:pointer}.qb.rec{background:var(--acc);color:#fff}</style>
@@ -111,6 +112,8 @@ main{padding:14px;max-width:720px;margin:0 auto}
       #roundWrap.cvm .sp .cv{position:relative;padding:0!important}
       #roundWrap.cvm .sp .cv img{position:absolute;inset:0;margin:0;width:100%;height:100%;object-fit:cover}
       #roundWrap.cvm .sp .cv.away{opacity:1}
+      .ktog{display:flex;gap:10px;margin:0 0 12px}.ktog button{flex:1;font-family:'Dela Gothic One',sans-serif;font-size:20px;padding:12px 8px;border:3px solid #111;background:#fff;color:#111;box-shadow:4px 4px 0 #111;cursor:pointer}.ktog button.on{background:#111;color:#fff;box-shadow:4px 4px 0 var(--acc)}
+      .zone.sel .in{overflow-y:auto!important;touch-action:none;overscroll-behavior:contain;background-attachment:local!important}
       #roundWrap.cvm .zone.sel .in{touch-action:none;overscroll-behavior:contain}
       .rdpick{background:#fff;border:2.5px solid #111;padding:10px 12px;margin:0 0 14px;box-shadow:4px 4px 0 var(--acc)}.rdpick summary{font-weight:800;cursor:pointer}.rdl{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}.rdb{border:2px solid #111;background:#fff;padding:7px 10px;font:inherit;font-size:14px;cursor:pointer;text-align:left}.rdb.on{background:var(--acc);color:#fff}
       #roundWrap.cvm .sp .cv.d{border-top:2.5px solid #111!important}
@@ -124,6 +127,7 @@ main{padding:14px;max-width:720px;margin:0 auto}
       #roundWrap.cvm .zone{height:440px;padding:34px 10px 10px}
       #roundWrap.cvm .zone h4{font-size:17px}
     </style>
+<div class="ktog"><button data-kind="book">📚 本</button><button data-kind="manga">📖 漫画</button></div>
     <div id="roundWrap"><div id="stage"></div></div>
     <div class="rbtns"><button id="rL" aria-label="左へ">◀</button><button id="vm">表紙で見る</button><button id="rR" aria-label="右へ">▶</button></div>
     <div class="hint" style="text-align:center;margin-top:0">横にスワイプで切り替え、本をタップで詳しく　「かぶり」＝2人以上が持っている本　薄い本＝貸出中</div>
@@ -135,6 +139,7 @@ main{padding:14px;max-width:720px;margin:0 auto}
   </section>
 
   <section class="panel" id="p-shelf">
+    <div class="ktog"><button data-kind="book">📚 本</button><button data-kind="manga">📖 漫画</button></div>
     <style>.row{display:flex;gap:8px;margin-bottom:10px}.row>*{flex:1}</style>
     <div class="row">
       <select id="fil">
@@ -154,7 +159,8 @@ main{padding:14px;max-width:720px;margin:0 auto}
     <div id="shelfDetail"></div>
   </section>
 
-  <section class="panel" id="p-wish">
+  <section class="panel pop" id="p-wish">
+    <h2 class="poph">欲しい本</h2>
     <div class="hint">まだ持っていない「欲しい本」。プレゼントや買い物のかぶり防止に。</div>
     <div class="f"><input type="text" id="wTitle" placeholder="タイトル" autocomplete="off"></div>
     <div class="f"><input type="text" id="wAuthor" placeholder="著者（任意）" autocomplete="off"></div>
@@ -175,14 +181,17 @@ main{padding:14px;max-width:720px;margin:0 auto}
     <div class="f"><label>タイトル</label><input type="text" id="aTitle" autocomplete="off"></div>
     <div class="f"><label>著者（任意）</label><input type="text" id="aAuthor" autocomplete="off"></div>
     <div class="f"><label>置き場所（任意）</label><input type="text" id="aPlace" list="plist" autocomplete="off" placeholder="例：実家のリビング"></div>
+    <div class="f"><label>種類</label><select id="aKind"><option value="book">本</option><option value="manga">漫画</option></select></div>
     <div class="f"><label>私の状態</label>
       <select id="aStatus"><option value="">未設定</option><option value="want">読みたい</option><option value="reading">読んでる</option><option value="done">読了</option></select></div>
     <div class="f"><label><input type="checkbox" id="aOwn" checked> 私が持ってる（買った／借りた本は外す）</label></div>
     <div id="aCoverPrev" class="hint"></div>
     <div id="addWarn"></div>
     <button class="btn" id="addBtn">登録する</button>
-    <details>
+    <details open>
       <summary>まとめて追加（本棚を一気に登録）</summary>
+      <div class="phbox"><label class="btn" style="display:block;text-align:center;cursor:pointer">📷 本棚の写真を送る<input type="file" id="shelfPhoto" accept="image/*" multiple hidden></label>
+      <p class="hint">背表紙が見えるように撮って送ってください。送った写真は、あとでClaudeが読み取って本を追加します。送ったら、みづきに知らせてください。</p><div id="phOut"></div></div>
       <p class="hint">1行に1冊。「タイトル / 著者」の形で、著者は省略できます。既にある本は新しく作らず、あなたの「持ってる」に追加します。棚の写真は、Claudeのチャットで読み取ってもらうとこの形に直せます。</p>
       <textarea id="bulk" placeholder="例：&#10;吾輩は猫である / 夏目漱石&#10;コンビニ人間 / 村田沙耶香"></textarea>
       <div style="margin-top:8px"><button class="btn ghost" id="bulkBtn">まとめて登録</button></div>
@@ -330,6 +339,10 @@ const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const ST={want:'読みたい',reading:'読んでる',done:'読了'};
 const FMT={bunko:['文庫',1],shinsho:['新書',1.12],tanko:['単行本',1.26],oban:['大きい本',1.4]};
+let kindSel=localStorage.getItem('fb-kind')||'book';
+const isManga=b=>b.kind==='manga';
+const kindOk=b=>(kindSel==='manga')===isManga(b);
+const byT=(x,y)=>(x.series&&y.series&&x.series===y.series)?((+x.vol||0)-(+y.vol||0)):x.title.localeCompare(y.title,'ja',{numeric:true});
 const edOf=(b,m)=>({...b,...((b.eds||{})[m]||{})});
 const fmtF=(b,m)=>(FMT[edOf(b,m).fmt]||FMT.tanko)[1];
 const PLACES=['実家のリビング','実家の本棚','お父さんの部屋','弟の部屋','みづきの部屋'];
@@ -396,9 +409,12 @@ function renderCheck(){const q=$('#q').value.trim(),out=$('#checkOut');
     out.innerHTML=head+(rec.length?'<div class="blist">'+rec.map(b=>`<button class="brow" data-open="${esc(b.id)}"><span class="bt">${esc(b.title)}</span><span class="ba">${esc((b.owners||[]).join('・'))}</span>${b.boughtAt>0?`<i class="bs">${new Date(b.t).getMonth()+1}月</i>`:''}<span class="ar">›</span></button>`).join('')+'</div>':'<p class="hint">まだありません</p>');return}
   const r=find(q),w=findIn(wishes,q);
   const wishHtml=w.length?`<div class="res ng" style="background:var(--acc-bg);color:var(--acc)">🎁 欲しい本リストに入っています</div>`+w.map(x=>`<div class="card"><div class="t">${esc(x.title)}</div><div class="au">${esc(x.author||'')}　${esc(x.by||'')}が欲しい${x.note?' ・ '+esc(x.note):''}</div></div>`).join(''):'';
-  if(!r.length){out.innerHTML=`<div class="res ok">家族の誰も持っていません。買ってOK！</div>`+wishHtml+`<button class="btn ghost" id="goAdd">この本を登録する</button>`;return}
+  if(!r.length){out.innerHTML=`<div class="verdict ok"><div class="vt">誰も持ってない！<small>買ってOK</small></div><button class="vb" id="goAdd">登録する</button></div>`+wishHtml;return}
   const owned=r.filter(b=>(b.owners||[]).length);
-  out.innerHTML=(owned.length?`<div class="res ng">⚠ 家族が持っている本がありました（${owned.length}件）</div>`:`<div class="res ok">登録はありますが、誰も所有していません</div>`)+wishHtml+r.map(bookCard).join('')}
+  const vs=owned.slice(0,3).map(b=>{const o=[...new Set(b.owners||[])],who=o.includes(me)?(o.length>1?'自分も'+o.filter(n=>n!==me).join('・')+'も':'自分'):o.join('・');const cv=safeImg(edOf(b,o[0]).cover);
+    return `<div class="verdict ng">${cv?`<img class="vc" src="${esc(cv)}" alt="" onerror="this.remove()">`:''}<div class="vt">${esc(who)}が持ってる！<small>${esc(b.title)}</small></div><button class="vb" data-nobuy="1">買わない</button></div>`}).join('');
+  out.innerHTML=(owned.length?vs:`<div class="verdict ok"><div class="vt">登録はあるけど<br>誰も持ってない<small>買ってOK</small></div></div>`)+wishHtml+'<div class="poplist">'+r.map(bookCard).join('')+'</div>'}
+document.addEventListener('click',e=>{if(e.target.closest('[data-nobuy]')){$('#q').value='';renderCheck();toast('買わないでおきましょう')}});
 
 function renderNow(){const out=$('#nowOut');
   if(!members.length){out.innerHTML='<div class="empty">「家族」タブで名前を追加すると表示されます</div>';return}
@@ -417,11 +433,12 @@ function renderShelf(){const f=$('#fil').value,q=key($('#shelfQ').value);
   const mm=sm.value;document.querySelectorAll('#szSeg button').forEach(x=>x.classList.toggle('on',+x.dataset.sz===shSz));
   let r=[...books].map(([id,b])=>({id,...b})).filter(b=>{
     if(q&&!key(b.title).includes(q)&&!key(b.author).includes(q))return false;
+    if(!kindOk(b))return false;
     const o=b.owners||[],s=b.status||{};
     if(mm&&!o.includes(mm))return false;
     if(f==='dup')return o.length>=2;
     if(f==='unread')return !Object.values(s).some(v=>v==='reading'||v==='done');
-    if(f==='mine')return o.includes(me);return true}).sort((a,b)=>a.title.localeCompare(b.title,'ja'));
+    if(f==='mine')return o.includes(me);return true}).sort(byT);
   $('#shelfCount').textContent='';
   if(!r.length){$('#shelfOut').innerHTML='<div class="empty">該当する本がありません</div>';$('#shelfDetail').innerHTML='';return}
   const who=mm||me,SH=['#1F2A5C','var(--acc)','#0E7C7B','#F2C230'];
@@ -434,8 +451,8 @@ $('#szSeg').onclick=e=>{const z=+e.target.dataset.sz;if(!z)return;shSz=z;LS.set(
 $('#shMem').onchange=renderShelf;
 
 function renderWish(){const r=[...wishes].map(([id,b])=>({id,...b})).sort((a,b)=>(b.createdAt||0)-(a.createdAt||0));
-  $('#wishOut').innerHTML=r.length?r.map(b=>`<div class="card" data-id="${esc(b.id)}"><div class="t">${esc(b.title)}</div><div class="au">${esc(b.author||'')}</div>
-    <div class="chips"><span class="chip">🎁 ${esc(b.by||'')}が欲しい</span>${b.note?`<span class="chip own">${esc(b.note)}</span>`:''}</div>
+  $('#wishOut').innerHTML=r.length?r.map(b=>`<div class="card wcard" data-id="${esc(b.id)}" style="--sh:${['#1F2A5C','var(--acc)','#0E7C7B','#F2C230'][hsh(b.title)%4]}">${safeImg(b.cover)?`<img class="th" src="${esc(b.cover)}" alt="" onerror="this.remove()">`:''}<div class="wby">${esc(b.by||'')}が欲しい！</div><div class="t">${esc(b.title)}</div><div class="au">${esc(b.author||'')}</div>
+    <div class="chips">${b.note?`<span class="chip own">${esc(b.note)}</span>`:''}</div>
     <div class="acts"><button data-wact="got">買った→本棚へ</button>${canDel({...b,wish:true})?'<button data-wact="del" class="del">削除</button>':''}</div></div>`).join(''):'<div class="empty">欲しい本はまだありません</div>'}
 
 function renderMembers(){
@@ -459,7 +476,7 @@ function renderRound(){
   const R=cm?Math.round((cw+CG)/(2*Math.sin(RSTEP*Math.PI/360))):Math.round(RR*K);
   st.style.transform=`translateZ(${R}px) rotateY(${(rsel-(n-1)/2)*RSTEP}deg)`;
   st.innerHTML=members.map((m,i)=>{
-    const bs=[...books].filter(([id,b])=>(b.owners||[]).includes(m)).map(([id,b])=>({id,...b})).sort((x,y)=>x.title.localeCompare(y.title,'ja'));
+    const bs=[...books].filter(([id,b])=>(b.owners||[]).includes(m)&&kindOk(b)).map(([id,b])=>({id,...b})).sort(byT);
     const sp=bs.map(b0=>{const b=edOf(b0,m),ff=fmtF(b0,m),kb=(b.owners||[]).length>=2?'<i class="kb">かぶり</i>':'',oid=` data-open="${esc(b.id)}"`,h=hsh(b.title),away=b.holder&&b.holder!==m,cls=((b.owners||[]).length>=2?' d':'')+(away?' away':''),bg=`hsl(${h%360} 44% ${40+(h>>5)%12}%)`;
       if(vmode==='cover'){const im=safeImg(b.cover);
         const SH=['#1F2A5C','var(--acc)','#0E7C7B','#F2C230'],sm=(b.status||{})[m],away2=b.holder&&b.holder!==m;
@@ -469,7 +486,7 @@ function renderRound(){
       const si=safeSpine(b.spine);if(si)return `<div class="sp"${oid}><img class="bi${cls}" src="${si}" alt="${esc(b.title)}" style="height:${ht}px">${kb}</div>`;
       return `<div class="sp"${oid}><div class="b${cls}" style="width:${w}px;height:${ht}px;background-color:${bg}">${esc(b.title)}</div>${kb}</div>`}).join('');
     return `<div class="zone${i===rsel?' sel':''}" data-i="${i}" style="${cm?`left:${-cw/2}px;width:${cw}px;`:''}transform:rotateY(${-(i-(n-1)/2)*RSTEP}deg) translateZ(${-R}px)${K>1?` scale(${K.toFixed(3)})`:''}"><h4>${esc(m)}</h4><div class="in">${sp}</div></div>`}).join('');
-  const m=members[rsel],mine=[...books].filter(([id,b])=>(b.owners||[]).includes(m)).map(([id,b])=>({id,...b})).sort((x,y)=>x.title.localeCompare(y.title,'ja'));
+  const m=members[rsel],mine=[...books].filter(([id,b])=>(b.owners||[]).includes(m)&&kindOk(b)).map(([id,b])=>({id,...b})).sort(byT);
   det.innerHTML=`<h3 style="font-size:16px;margin:4px 0 8px;color:var(--acc)">${esc(m)}の本</h3>`+(mine.length?'<div class="blist">'+mine.map(b=>{const o=b.owners||[],st=(b.status||{})[me];return `<button class="brow" data-open="${esc(b.id)}"><span class="bt">${esc(b.title)}</span><span class="ba">${esc(b.author||'')}</span>${o.length>=2?'<i class="bk">かぶり</i>':''}${st?`<i class="bs">${ST[st]||''}</i>`:''}<span class="ar">›</span></button>`}).join('')+'</div>':'<div class="empty">まだ本がありません</div>')}
 addEventListener('resize',()=>{clearTimeout(rgo.t);rgo.t=setTimeout(renderRound,150)});
 function rgo(d){const n=members.length;if(!n)return;rsel=Math.min(n-1,Math.max(0,rsel+d));renderRound()}
@@ -477,7 +494,7 @@ $('#rL').onclick=()=>rgo(-1);$('#rR').onclick=()=>rgo(1);
 $('#vm').onclick=()=>{vmode=vmode==='cover'?'spine':'cover';LS.set('fb-vm',vmode);renderRound()};
 (()=>{const w=$('#roundWrap');let x0=null;
   let y0=0,sc=null,st0=0,moved=0;
-  w.addEventListener('pointerdown',e=>{x0=e.clientX;y0=e.clientY;moved=0;sc=w.classList.contains('cvm')?e.target.closest('.zone.sel .in'):null;st0=sc?sc.scrollTop:0;if(sc)try{w.setPointerCapture(e.pointerId)}catch(_){}});
+  w.addEventListener('pointerdown',e=>{x0=e.clientX;y0=e.clientY;moved=0;sc=e.target.closest('.zone.sel .in');st0=sc?sc.scrollTop:0;if(sc)try{w.setPointerCapture(e.pointerId)}catch(_){}});
   w.addEventListener('pointermove',e=>{if(x0===null||!sc)return;const dy=e.clientY-y0,dx=e.clientX-x0;if(Math.abs(dy)>Math.abs(dx)||moved){if(Math.abs(dy)>6)moved=1;sc.scrollTop=st0-dy}});
   w.addEventListener('pointerup',e=>{if(x0===null)return;const dx=e.clientX-x0,dy=e.clientY-y0;x0=null;const wasSc=sc&&moved;sc=null;if(wasSc)return;
     if(Math.abs(dx)>40&&Math.abs(dx)>Math.abs(dy)){rgo(dx<0?1:-1);return}
@@ -498,7 +515,9 @@ function renderDrawer(){const d=$('#drawer');if(!d)return;if(!drawerId){d.classL
 function openBook(id){drawerId=id;renderDrawer();$('#drawer').scrollTop=0}
 function closeBook(){drawerId='';shSel='';renderDrawer();renderShelf()}
 document.addEventListener('click',e=>{const o=e.target.closest('.brow[data-open]');if(o)openBook(o.dataset.open)});
-function renderAll(){renderMembers();renderCheck();renderRound();renderNow();renderShelf();renderWish();renderDrawer()}
+function renderKind(){document.querySelectorAll('.ktog button').forEach(x=>x.classList.toggle('on',x.dataset.kind===kindSel))}
+document.addEventListener('click',e=>{const k=e.target.closest('[data-kind]');if(!k)return;kindSel=k.dataset.kind;localStorage.setItem('fb-kind',kindSel);renderKind();renderRound();renderShelf()});
+function renderAll(){renderKind();renderMembers();renderCheck();renderRound();renderNow();renderShelf();renderWish();renderDrawer()}
 
 /* ---- 書き込み ---- */
 const bdoc=id=>db.doc('books/'+id);
@@ -642,10 +661,16 @@ async function addBook(force){
   const same=exact(title,$('#aIsbn').value);
   if(same.length&&!force){
     $('#addWarn').innerHTML=`<div class="msg warn"><b>すでに登録されています。</b>${same.map(b=>`<div style="margin:6px 0">${esc(b.title)}（持ってる人：${esc((b.owners||[]).join('、')||'なし')}）<br><button class="btn ghost" data-join="${esc(b.id)}" style="margin-top:4px">この本に自分を追加</button></div>`).join('')}<button class="btn warn" id="addForce">それでも別の本として登録</button></div>`;return}
-  const st=$('#aStatus').value,data={title,author:$('#aAuthor').value.trim(),isbn:isbnOf($('#aIsbn').value),cover:curCover,place:$('#aPlace').value.trim(),owners:$('#aOwn').checked?[me]:[],status:st?{[me]:st}:{},doneAt:st==='done'?{[me]:today()}:{},createdAt:Date.now()};
+  const st=$('#aStatus').value,data={title,author:$('#aAuthor').value.trim(),isbn:isbnOf($('#aIsbn').value),cover:curCover,place:$('#aPlace').value.trim(),owners:$('#aOwn').checked?[me]:[],status:st?{[me]:st}:{},doneAt:st==='done'?{[me]:today()}:{},createdAt:Date.now(),kind:$('#aKind').value};
   await save(bdoc(newId()).set(data));resetAdd();toast('登録しました')}
 function resetAdd(){['#aTitle','#aAuthor','#aIsbn','#aPlace'].forEach(s=>$(s).value='');curCover='';$('#aCoverPrev').innerHTML='';$('#addWarn').innerHTML=''}
 $('#addBtn').onclick=()=>addBook(false);
+async function photoData(f){const bm=await createImageBitmap(f),k=Math.min(1,1800/Math.max(bm.width,bm.height)),c=document.createElement('canvas');c.width=Math.round(bm.width*k);c.height=Math.round(bm.height*k);c.getContext('2d').drawImage(bm,0,0,c.width,c.height);
+  for(const q of[.82,.7,.55]){const d=c.toDataURL('image/jpeg',q);if(d.length<2800000)return d}return ''}
+$('#shelfPhoto').onchange=async e=>{const fs=[...(e.target.files||[])];e.target.value='';if(!fs.length)return;if(DEMO){toast('見本では送れません');return}
+  const o=$('#phOut');let ok=0,w=0;for(const[i,f]of fs.entries()){o.textContent=`送っています…（${i+1}/${fs.length}）`;
+    try{const d=await photoData(f);if(!d)continue;const r=await fetch(CFG.supabaseUrl+'/functions/v1/hondana-covers',{method:'POST',headers:{'Content-Type':'application/json',apikey:CFG.supabaseKey},body:JSON.stringify({pass,inbox:d,by:me})});const j=await r.json();if(j.ok){ok++;w=j.waiting}}catch(_){}}
+  o.innerHTML=ok?`<div class="msg">${ok}枚送りました。読み取り待ちは${w}枚です。</div>`:'<div class="msg warn">送れませんでした。もう一度試してください</div>'};
 document.addEventListener('click',async e=>{
   if(e.target.id==='addForce')addBook(true);
   const j=e.target.dataset?.join;if(j&&needMe()){const b=books.get(j),o=[...(b.owners||[])];if(!o.includes(me))o.push(me);
@@ -728,7 +753,7 @@ $('#gbtn').onclick=async()=>{const v=$('#gpass').value.trim()||(!setting&&pass)|
 $('#gpass').onkeydown=e=>{if(e.key==='Enter')$('#gbtn').click()};
 const DEMO=/[?&]demo\b/.test(location.search);
 if(DEMO){const sp=(t,c)=>{const v=document.createElement('canvas');v.width=40;v.height=260;const x=v.getContext('2d');x.fillStyle=c;x.fillRect(0,0,40,260);x.fillStyle='#fff';x.font='bold 16px sans-serif';x.save();x.translate(26,12);x.rotate(Math.PI/2);x.fillText(t,0,0);x.restore();return v.toDataURL('image/jpeg',.8)};
-  const D={members:['みづき','お父さん','弟','お母さん'],limited:[],books:[{id:'d1',title:'こころ',author:'夏目漱石',owners:['みづき'],cover:'https://images-na.ssl-images-amazon.com/images/P/4101010137.09.LZZZZZZZ.jpg',spine:sp('こころ 夏目漱石','#2b4a6f')},{id:'d2',title:'イン・ザ・メガチャーチ',owners:['みづき','お父さん']},{id:'d3',title:'モナリザの裏側',owners:['お父さん'],spine:sp('モナリザの裏側','#7a2d3a')},{id:'d4',title:'星の王子さま',owners:['みづき']},{id:'d5',title:'ハリー・ポッター',owners:['弟']},{id:'d6',title:'火花',owners:['みづき']},{id:'d7',title:'コンビニ人間',owners:['お母さん']},{id:'d8',title:'容疑者Xの献身',owners:['みづき']}]};
+  const D={members:['みづき','お父さん','弟','お母さん'],limited:[],books:[{id:'d1',title:'こころ',author:'夏目漱石',owners:['みづき'],cover:'https://images-na.ssl-images-amazon.com/images/P/4101010137.09.LZZZZZZZ.jpg',spine:sp('こころ 夏目漱石','#2b4a6f')},{id:'d2',title:'イン・ザ・メガチャーチ',owners:['みづき','お父さん']},{id:'d3',title:'モナリザの裏側',owners:['お父さん'],spine:sp('モナリザの裏側','#7a2d3a')},{id:'d4',title:'星の王子さま',owners:['みづき']},{id:'d5',title:'ハリー・ポッター',owners:['弟']},{id:'d6',title:'火花',owners:['みづき']},{id:'dm1',title:'聲の形 1',kind:'manga',series:'聲の形',vol:1,owners:['みづき']},{id:'dm2',title:'聲の形 2',kind:'manga',series:'聲の形',vol:2,owners:['みづき']},{id:'dm10',title:'聲の形 10',kind:'manga',series:'聲の形',vol:10,owners:['みづき']},{id:'d7',title:'コンビニ人間',owners:['お母さん']},{id:'d8',title:'容疑者Xの献身',owners:['みづき']}]};
   rpc=async(fn,a)=>{if(fn==='hondana_all')return{ok:true,books:D.books.map(b=>({...b})),members:D.members,limited:D.limited};
     if(fn==='hondana_write'){if(a.p_col==='books'){const i=D.books.findIndex(b=>b.id===a.p_id);if(a.p_action==='delete'){if(i>=0)D.books.splice(i,1)}else if(i>=0)Object.assign(D.books[i],a.p_data);else D.books.push({id:a.p_id,...a.p_data})}else{D.members=a.p_data.names;D.limited=a.p_data.limited||[]}return{ok:true}}
     return{ok:true}}}
@@ -739,5 +764,28 @@ renderAll();
 
 if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
 </script>
+
+<style>
+.panel.pop{background:#F6D35B;margin:-14px -14px 0;padding:18px 16px 26px;min-height:70vh}
+.poph{font-family:'Dela Gothic One',sans-serif!important;font-weight:400;font-size:22px;margin:0 0 12px;color:#111;letter-spacing:.02em}
+.pop .hint{color:#3a3000}
+.pop input[type=text],.pop textarea{background:#fff;border:3px solid #111!important;border-radius:0!important;box-shadow:6px 6px 0 #111;font-weight:700}
+.pop #q{font-size:22px;padding:16px 16px}
+.pop .btn{border:3px solid #111!important;border-radius:0!important;box-shadow:4px 4px 0 #111!important;font-weight:800}
+.verdict{display:flex;align-items:center;gap:14px;border:3px solid #111;box-shadow:7px 7px 0 #111;padding:14px 16px;margin:18px 0;color:#fff}
+.verdict.ng{background:#367A78}.verdict.ok{background:var(--acc)}
+.verdict .vc{width:56px;height:84px;object-fit:cover;border:2.5px solid #111;flex:0 0 auto;background:#fff}
+.verdict .vt{flex:1;font-family:'Dela Gothic One',sans-serif;font-size:22px;line-height:1.3}
+.verdict .vt small{display:block;font-family:inherit;font-size:13px;font-weight:700;opacity:.9;margin-top:4px;font-family:system-ui,sans-serif}
+.verdict .vb{flex:0 0 auto;background:#fff;color:#111;border:2.5px solid #111;font-weight:800;font-size:15px;padding:8px 12px;cursor:pointer}
+.pop .card{background:#fff;border:3px solid #111!important;border-radius:0!important;box-shadow:6px 6px 0 var(--sh,#111);margin-bottom:16px}
+.wcard .wby{display:inline-block;background:#111;color:#F6D35B;font-weight:800;font-size:12px;padding:3px 8px;margin-bottom:6px}
+.wcard .t{font-size:18px;font-weight:800}
+.pop .acts button{border:2px solid #111!important;border-radius:0!important;font-weight:700;background:#fff}
+.pop .chip{border:2px solid #111;border-radius:0;background:#fff;color:#111;font-weight:700}
+.pop .res{border:3px solid #111;border-radius:0;box-shadow:5px 5px 0 #111}
+.pop .rech{font-family:'Dela Gothic One',sans-serif}
+.pop .brow{background:#fff;border:2.5px solid #111!important;border-radius:0!important;box-shadow:4px 4px 0 #111}
+</style>
 </body>
 </html>
