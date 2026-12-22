@@ -97,6 +97,14 @@ main{padding:14px;max-width:720px;margin:0 auto}
       .rbtns button{font-size:22px;padding:8px 22px;border:1px solid var(--line);background:var(--card);border-radius:12px;cursor:pointer}
       #vm{font-size:13px!important;padding:6px 12px!important}
       .sp{position:relative}.sp .kb{position:absolute;bottom:12px;left:50%;transform:translateX(-50%);writing-mode:vertical-rl;font-style:normal;font-size:10px;font-weight:800;line-height:1;padding:3px 1px;background:var(--acc);color:#fff;border:1.5px solid #111;pointer-events:none}
+      #roundWrap.cvm .zone{background:#fff!important}
+      #roundWrap.cvm .zone .in{display:grid!important;grid-template-columns:repeat(4,1fr);gap:16px 12px!important;align-content:start;padding:6px 10px 14px 6px!important;background:#fff!important;border:0!important;background-image:none!important;overflow-y:auto;height:calc(100% - 4px)}
+      #roundWrap.cvm .sp{height:auto!important;padding:0!important;display:flex;flex-direction:column;align-items:flex-start;gap:8px}
+      #roundWrap.cvm .sp .cv{width:100%!important;max-width:none!important;height:auto!important;max-height:none!important;aspect-ratio:2/3;border:2.5px solid #111!important;box-shadow:5px 5px 0 var(--sh)!important;font-size:12px;opacity:1}
+      #roundWrap.cvm .sp .cv.away{opacity:1}
+      #roundWrap.cvm .sp .cv.d{border-top:2.5px solid #111!important}
+      .tg{font-style:normal;font-size:11px;font-weight:800;padding:2px 6px;border:2px solid #111;background:#fff;color:#111;white-space:nowrap;line-height:1.3}
+      .tg.t-dup{background:var(--acc);color:#fff}.tg.t-rd{background:#0E7C7B;color:#fff}
       #roundWrap.cvm .sp .kb{writing-mode:horizontal-tb;bottom:auto;top:18px;left:2px;transform:none;padding:2px 5px;font-size:11px}
       .sp .bi{display:block;width:auto;max-width:46px;object-fit:cover;border:2px solid #111;border-bottom:0}
       .sp .bi.away{opacity:.4}.sp .bi.d{border-top:5px solid var(--acc)}
@@ -418,7 +426,9 @@ function renderRound(){
     const bs=[...books].filter(([id,b])=>(b.owners||[]).includes(m)).map(([id,b])=>({id,...b})).sort((x,y)=>x.title.localeCompare(y.title,'ja'));
     const sp=bs.map(b=>{const kb=(b.owners||[]).length>=2?'<i class="kb">かぶり</i>':'',oid=` data-open="${esc(b.id)}"`,h=hsh(b.title),away=b.holder&&b.holder!==m,cls=((b.owners||[]).length>=2?' d':'')+(away?' away':''),bg=`hsl(${h%360} 44% ${40+(h>>5)%12}%)`;
       if(vmode==='cover'){const im=safeImg(b.cover);
-        return `<div class="sp"${oid}><div class="cv${cls}" style="background-color:${bg}">${im?`<img src="${esc(im)}" loading="lazy" alt="${esc(b.title)}" onerror="this.parentNode.textContent=this.alt">`:esc(b.title)}</div>${kb}</div>`}
+        const SH=['#1F2A5C','var(--acc)','#0E7C7B','#F2C230'],sm=(b.status||{})[m],away2=b.holder&&b.holder!==m;
+        const tg=away2?[`${b.holder}の所`,'']:(b.owners||[]).length>=2?['かぶり','t-dup']:sm==='reading'?['読書中','t-rd']:sm==='want'?['読みたい','']:sm==='done'?['読了','']:null;
+        return `<div class="sp"${oid}><div class="cv${cls}" style="background-color:${bg};--sh:${SH[h%4]}">${im?`<img src="${esc(im)}" loading="lazy" alt="${esc(b.title)}" onerror="this.parentNode.textContent=this.alt">`:esc(b.title)}</div>${tg?`<i class="tg ${tg[1]}">${esc(tg[0])}</i>`:''}</div>`}
       const w=20+h%9,ht=96+(h>>3)%26;
       const si=safeSpine(b.spine);if(si)return `<div class="sp"${oid}><img class="bi${cls}" src="${si}" alt="${esc(b.title)}" style="height:${ht}px">${kb}</div>`;
       return `<div class="sp"${oid}><div class="b${cls}" style="width:${w}px;height:${ht}px;background-color:${bg}">${esc(b.title)}</div>${kb}</div>`}).join('');
