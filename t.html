@@ -1,7 +1,12 @@
 <!doctype html><meta charset="utf-8"><pre id="o">...</pre><script>
 const o=document.getElementById('o');const log=t=>o.textContent+=('\n'+t);
-(async()=>{
-for(const [n,u] of [['ndl','https://ndlsearch.ndl.go.jp/api/opensearch?title='+encodeURIComponent('モナリザの裏側')+'&cnt=3'],['openbd','https://api.openbd.jp/v1/get?isbn=9784101010137'],['ol','https://openlibrary.org/search.json?title='+encodeURIComponent('こころ')+'&limit=2']]){
- try{const r=await fetch(u);const t=await r.text();log(n+' OK '+r.status+' '+t.slice(0,300).replace(/\s+/g,' '))}catch(e){log(n+' FAIL '+e)}}
-const im=new Image();im.onload=()=>log('ndlthumb '+im.naturalWidth+'x'+im.naturalHeight);im.onerror=()=>log('ndlthumb err');im.src='https://ndlsearch.ndl.go.jp/thumbnail/9784101010137.jpg';
+async function isbns(title,author){const u='https://ndlsearch.ndl.go.jp/api/opensearch?title='+encodeURIComponent(title)+(author?'&creator='+encodeURIComponent(author):'')+'&cnt=10';
+ const x=new DOMParser().parseFromString(await (await fetch(u)).text(),'text/xml');const out=[];
+ for(const it of x.getElementsByTagName('item')){const t=(it.getElementsByTagName('title')[0]||{}).textContent;for(const id of it.getElementsByTagName('dc:identifier'))if(/ISBN/.test(id.getAttribute('xsi:type')||''))out.push([t,id.textContent.replace(/-/g,'')])}
+ return out}
+(async()=>{for(const [t,a] of [['こころ','夏目漱石'],['イン・ザ・メガチャーチ','朝井リョウ'],['モナリザの裏側','一色さゆり']]){
+ try{const l=await isbns(t,a);log(t+': '+JSON.stringify(l.slice(0,6)));
+  const ids=l.map(x=>x[1]).filter(x=>/^97[89]\d{10}$/.test(x)).slice(0,6);
+  if(ids.length){const j=await (await fetch('https://api.openbd.jp/v1/get?isbn='+ids.join(','))).json();log('  covers: '+JSON.stringify(j.map(x=>x&&x.summary&&[x.summary.isbn,x.summary.cover])))}}catch(e){log(t+' FAIL '+e)}}
+ for(const u of ['https://ndlsearch.ndl.go.jp/thumbnail/9784101010137.jpg','https://cover.openbd.jp/9784101010137.jpg']){const im=new Image();im.onload=()=>log('img ok '+u+' '+im.naturalWidth);im.onerror=()=>log('img err '+u);im.src=u}
 })();</script>
