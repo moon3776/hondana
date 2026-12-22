@@ -314,7 +314,7 @@ const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const ST={want:'読みたい',reading:'読んでる',done:'読了'};
 const PLACES=['実家のリビング','実家の本棚','お父さんの部屋','弟の部屋','みづきの部屋'];
-let db=null,books=new Map(),wishes=new Map(),members=[],limited=[],me='',loaded=false,pass='',curCover='',vmode='spine',pickFor='',pickList=null;
+let db=null,books=new Map(),wishes=new Map(),members=[],limited=[],me='',loaded=false,pass='',curCover='',vmode='spine',pickFor='',pickList=null,pickBusy=false;
 const LS={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
 me=LS.get('fb-me')||'';vmode=LS.get('fb-vm')||'spine';
 const isLim=()=>limited.includes(me);
@@ -365,7 +365,7 @@ function bookCard(b){
       ${holdSel}
       ${isLim()?'':`<label class="spbtn">${b.spine?'背表紙を撮り直す':'背表紙を撮る'}<input type="file" accept="image/*" data-spine hidden></label>${b.spine?'<button data-act="unspine">背表紙を消す</button>':''}<button data-act="pickcover">表紙を選ぶ</button>`}
       ${canDel(b)?'<button data-act="del" class="del">削除</button>':''}
-    </div>${pickFor===b.id?`<div class="cvpick"><button class="scb" data-act="scancover">📷 本のバーコードで入れる（いちばん確実）</button>${pickList===null?'<p class="hint">表紙を探しています…</p>':pickList.length?pickList.map((c,i)=>`<button data-act="usecover" data-i="${i}"><img src="${esc(c.u)}" alt=""></button>`).join(''):'<p class="hint">表紙が見つかりませんでした</p>'}</div>`:''}</div>`}
+    </div>${pickFor===b.id?`<div class="cvpick"><button class="scb" data-act="scancover">📷 本のバーコードで入れる（いちばん確実）</button>${!pickList||(pickBusy&&!pickList.length)?'<p class="hint">表紙を探しています…</p>':pickList.length?pickList.map((c,i)=>`<button data-act="usecover" data-i="${i}"><img src="${esc(c.u)}" alt=""></button>`).join(''):'<p class="hint">表紙が見つかりませんでした</p>'}${pickBusy&&pickList&&pickList.length?'<p class="hint">さらに探しています…</p>':''}</div>`:''}</div>`}
 
 function renderCheck(){const q=$('#q').value.trim(),out=$('#checkOut');
   if(!q){const rec=[...books].map(([id,b])=>({id,...b,t:b.boughtAt||b.createdAt||0})).filter(b=>(b.owners||[]).length).sort((a,b)=>b.t-a.t).slice(0,8);
@@ -479,8 +479,10 @@ document.addEventListener('click',e=>{
     btn.dataset.armed=1;btn.textContent='本当に削除';setTimeout(()=>{btn.dataset.armed='';btn.textContent='削除'},3000);return}
   if(!needMe())return;
   if(act==='pickcover'){if(isLim())return;if(pickFor===id){pickFor='';renderAll();return}pickFor=id;pickList=null;renderAll();
-    (async()=>{const out=[];try{const l=(await isbnList(b.title,b.author)).slice(0,12);for(const v of l){const u=await coverFor(v);if(u&&!out.some(c=>c.u===u))out.push({v,u});if(pickFor!==id||out.length>=8)break}}catch(e){}
-      if(pickFor===id){pickList=out;renderAll()}})();return}
+    (async()=>{const seen=new Set(),out=[];pickList=[];pickBusy=true;
+      const add=l=>Promise.all(l.slice(0,16).map(async v=>{if(seen.has(v))return;seen.add(v);const u=amz(v);if(await testImg(u)&&pickFor===id&&out.length<12){out.push({v,u});pickList=[...out];renderDrawer()}}));
+      try{const au=firstAu(b.author);if(au)await add(await ndlIsbns(b.title,'&creator='+encodeURIComponent(au)));if(pickFor===id)await add(await ndlIsbns(b.title,''))}catch(e){}
+      pickBusy=false;if(pickFor===id)renderDrawer()})();return}
   if(act==='scancover'){scanFor='cover:'+id;startScan();return}
   if(act==='usecover'){const c=(pickList||[])[+btn.dataset.i];if(!c)return;pickFor='';pickList=null;save(bdoc(id).update({cover:c.u,isbn:c.v,coverTry:Date.now()}),'表紙');return}
   if(act==='unspine'){if(isLim())return;save(bdoc(id).update({spine:''}));return}
@@ -516,12 +518,13 @@ $('#wishOut').onclick=e=>{const b=e.target.closest('[data-wact]');if(!b||!db)ret
 /* 表紙を自動で取ってくる（ISBNがなければ国会図書館で題名から探す） */
 const i10=s=>{const b=s.slice(3,12);let t=0;for(let i=0;i<9;i++)t+=(10-i)*+b[i];const c=(11-t%11)%11;return b+(c===10?'X':c)};
 function testImg(u){return new Promise(ok=>{const im=new Image(),t=setTimeout(()=>ok(false),9000);im.onload=()=>{clearTimeout(t);ok(im.naturalWidth>20&&im.naturalHeight>20)};im.onerror=()=>{clearTimeout(t);ok(false)};im.src=u})}
+const amz=v=>'https://images-na.ssl-images-amazon.com/images/P/'+i10(v)+'.09.LZZZZZZZ.jpg';
 async function coverFor(isbn){if(!/^97[89]\d{10}$/.test(isbn))return '';
+  if(await testImg(amz(isbn)))return amz(isbn);
   try{const j=await (await fetch('https://api.openbd.jp/v1/get?isbn='+isbn)).json();const c=j&&j[0]&&j[0].summary&&j[0].summary.cover;if(c&&/^https:/.test(c)&&await testImg(c))return c}catch(e){}
   for(const u of['https://ndlsearch.ndl.go.jp/thumbnail/'+isbn+'.jpg','https://images-na.ssl-images-amazon.com/images/P/'+i10(isbn)+'.09.LZZZZZZZ.jpg'])if(await testImg(u))return u;
   return ''}
-async function isbnList(title,author){const q=key(title);if(!q)return [];
-  const go=async extra=>{const r=await fetch('https://ndlsearch.ndl.go.jp/api/opensearch?cnt=80&title='+encodeURIComponent(title)+extra);
+async function ndlIsbns(title,extra){const q=key(title);if(!q)return [];{const r=await fetch('https://ndlsearch.ndl.go.jp/api/opensearch?cnt=80&title='+encodeURIComponent(title)+extra);
     const x=new DOMParser().parseFromString(await r.text(),'text/xml'),hit=[];let n=0;
     for(const it of x.getElementsByTagName('item')){n++;const t=key((it.getElementsByTagName('title')[0]||{}).textContent);
       if(!(t===q||t.startsWith(q)||q.startsWith(t)&&t.length>1))continue;
@@ -529,9 +532,10 @@ async function isbnList(title,author){const q=key(title);if(!q)return [];
       for(const id of it.getElementsByTagName('dc:identifier')){if(!/ISBN/.test(id.getAttribute('xsi:type')||''))continue;let v=isbnOf(id.textContent);
         if(/^\d{9}[\dX]$/.test(v)){const b='978'+v.slice(0,9);let u=0;for(let i=0;i<12;i++)u+=+b[i]*(i%2?3:1);v=b+((10-u%10)%10)}
         if(/^97[89]\d{10}$/.test(v)&&!hit.some(h=>h.v===v))hit.push({v,sc})}}
-    return hit.sort((a,b)=>b.sc-a.sc).map(h=>h.v)};
-  const au=String(author||'').split(/[、,／\/ ]/)[0];
-  const l=au?await go('&creator='+encodeURIComponent(au)):[];for(const v of await go(''))if(!l.includes(v))l.push(v);return l}
+    return hit.sort((a,b)=>b.sc-a.sc).map(h=>h.v)}}
+const firstAu=a=>String(a||'').split(/[、,／\/ ]/)[0];
+async function isbnList(title,author){const au=firstAu(author);
+  const l=au?await ndlIsbns(title,'&creator='+encodeURIComponent(au)):[];if(!l.length)for(const v of await ndlIsbns(title,''))if(!l.includes(v))l.push(v);return l}
 async function isbnFor(title,author){return (await isbnList(title,author))[0]||''}
 let coverBusy=false;
 async function autoCovers(){if(coverBusy||(typeof DEMO!=='undefined'&&DEMO)||!pass)return;coverBusy=true;let did=0;
