@@ -301,6 +301,11 @@ button:active,.btn:active,.acts button:active{transform:translate(2px,2px)}
 #drawer .card{margin:0}
 .rech{font-size:16px;margin:14px 0 8px;color:var(--acc)}
 .cvpick{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:10px}.cvpick button{padding:0;border:2px solid #111;background:#fff;cursor:pointer;aspect-ratio:2/3;overflow:hidden}.cvpick img{width:100%;height:100%;object-fit:cover;display:block}.cvpick .hint{grid-column:1/-1;margin:4px 0}.cvpick .scb{grid-column:1/-1;aspect-ratio:auto;padding:10px;font-weight:700;font-size:14px}
+.rech-row{display:flex;align-items:center;justify-content:space-between;gap:8px}.rech-row .rech{margin:14px 0 8px}
+.mmb{background:#fff;border:2px solid #111;font-weight:700;padding:6px 10px;cursor:pointer;font-size:13px}
+.mlist{display:flex;flex-direction:column;gap:8px}.mrow{background:#fff;border:2px solid #111;padding:8px 10px}.mt{font-weight:700;margin-bottom:6px;font-size:14px}
+.mchips{display:flex;flex-wrap:wrap;gap:6px}.mc{min-height:34px!important;padding:4px 10px;border:2px solid #111;background:#fff;font-weight:700;font-size:13px;cursor:pointer}.mc.on{background:var(--acc);color:#fff}
+.bmrow{margin-top:10px;display:flex;flex-direction:column;gap:4px}
 .blist{display:flex;flex-direction:column;gap:6px}
 .brow{display:flex;align-items:center;gap:8px;width:100%;text-align:left;background:#fff;border:2px solid #111;padding:10px 12px;cursor:pointer;font:inherit;color:#111}
 .brow .bt{font-weight:700;flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -314,7 +319,7 @@ const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const ST={want:'読みたい',reading:'読んでる',done:'読了'};
 const PLACES=['実家のリビング','実家の本棚','お父さんの部屋','弟の部屋','みづきの部屋'];
-let db=null,books=new Map(),wishes=new Map(),members=[],limited=[],me='',loaded=false,pass='',curCover='',vmode='spine',pickFor='',pickList=null,pickBusy=false;
+let db=null,books=new Map(),wishes=new Map(),members=[],limited=[],me='',loaded=false,pass='',curCover='',vmode='spine',pickFor='',pickList=null,pickBusy=false,monthMode=false;
 const LS={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
 me=LS.get('fb-me')||'';vmode=LS.get('fb-vm')||'spine';
 const isLim=()=>limited.includes(me);
@@ -365,11 +370,15 @@ function bookCard(b){
       ${holdSel}
       ${isLim()?'':`<label class="spbtn">${b.spine?'背表紙を撮り直す':'背表紙を撮る'}<input type="file" accept="image/*" data-spine hidden></label>${b.spine?'<button data-act="unspine">背表紙を消す</button>':''}<button data-act="pickcover">表紙を選ぶ</button>`}
       ${canDel(b)?'<button data-act="del" class="del">削除</button>':''}
-    </div>${pickFor===b.id?`<div class="cvpick"><button class="scb" data-act="scancover">📷 本のバーコードで入れる（いちばん確実）</button>${!pickList||(pickBusy&&!pickList.length)?'<p class="hint">表紙を探しています…</p>':pickList.length?pickList.map((c,i)=>`<button data-act="usecover" data-i="${i}"><img src="${esc(c.u)}" alt=""></button>`).join(''):'<p class="hint">表紙が見つかりませんでした</p>'}${pickBusy&&pickList&&pickList.length?'<p class="hint">さらに探しています…</p>':''}</div>`:''}</div>`}
+    </div>${mine&&!isLim()?`<div class="bmrow"><span class="hint">買った時期</span>${monthChips(b)}</div>`:''}${pickFor===b.id?`<div class="cvpick"><button class="scb" data-act="scancover">📷 本のバーコードで入れる（いちばん確実）</button>${!pickList||(pickBusy&&!pickList.length)?'<p class="hint">表紙を探しています…</p>':pickList.length?pickList.map((c,i)=>`<button data-act="usecover" data-i="${i}"><img src="${esc(c.u)}" alt=""></button>`).join(''):'<p class="hint">表紙が見つかりませんでした</p>'}${pickBusy&&pickList&&pickList.length?'<p class="hint">さらに探しています…</p>':''}</div>`:''}</div>`}
 
 function renderCheck(){const q=$('#q').value.trim(),out=$('#checkOut');
-  if(!q){const rec=[...books].map(([id,b])=>({id,...b,t:b.boughtAt||b.createdAt||0})).filter(b=>(b.owners||[]).length).sort((a,b)=>b.t-a.t).slice(0,8);
-    out.innerHTML=rec.length?'<h3 class="rech">最近買った本</h3><div class="blist">'+rec.map(b=>`<button class="brow" data-open="${esc(b.id)}"><span class="bt">${esc(b.title)}</span><span class="ba">${esc((b.owners||[]).join('・'))}</span>${b.t?`<i class="bs">${md(new Date(b.t).toISOString().slice(0,10))}</i>`:''}<span class="ar">›</span></button>`).join('')+'</div>':'';return}
+  if(!q){const T=b=>b.boughtAt===-1?0:(b.boughtAt||b.createdAt||0);
+    const rec=[...books].map(([id,b])=>({id,...b,t:T(b)})).filter(b=>(b.owners||[]).length&&b.t>0).sort((a,b)=>b.t-a.t).slice(0,8);
+    const head=`<div class="rech-row"><h3 class="rech">最近買った本</h3><button class="mmb" data-mm="1">${monthMode?'閉じる':'買った月を入れる'}</button></div>`;
+    if(monthMode){const mine=[...books].map(([id,b])=>({id,...b})).filter(b=>(b.owners||[]).length&&(!me||(b.owners||[]).includes(me))).sort((a,b)=>(b.createdAt||0)-(a.createdAt||0));
+      out.innerHTML=head+'<p class="hint">本ごとに、買った時期を押してください。</p><div class="mlist">'+mine.map(b=>`<div class="mrow"><div class="mt">${esc(b.title)}</div>${monthChips(b)}</div>`).join('')+'</div>';return}
+    out.innerHTML=head+(rec.length?'<div class="blist">'+rec.map(b=>`<button class="brow" data-open="${esc(b.id)}"><span class="bt">${esc(b.title)}</span><span class="ba">${esc((b.owners||[]).join('・'))}</span>${b.boughtAt>0?`<i class="bs">${new Date(b.t).getMonth()+1}月</i>`:''}<span class="ar">›</span></button>`).join('')+'</div>':'<p class="hint">まだありません</p>');return}
   const r=find(q),w=findIn(wishes,q);
   const wishHtml=w.length?`<div class="res ng" style="background:var(--acc-bg);color:var(--acc)">🎁 欲しい本リストに入っています</div>`+w.map(x=>`<div class="card"><div class="t">${esc(x.title)}</div><div class="au">${esc(x.author||'')}　${esc(x.by||'')}が欲しい${x.note?' ・ '+esc(x.note):''}</div></div>`).join(''):'';
   if(!r.length){out.innerHTML=`<div class="res ok">家族の誰も持っていません。買ってOK！</div>`+wishHtml+`<button class="btn ghost" id="goAdd">この本を登録する</button>`;return}
@@ -456,6 +465,13 @@ $('#vm').onclick=()=>{vmode=vmode==='cover'?'spine':'cover';LS.set('fb-vm',vmode
   w.addEventListener('pointercancel',()=>{x0=null})})();
 
 let drawerId='';
+const monthTs=o=>{const d=new Date();return new Date(d.getFullYear(),d.getMonth()-o,1).getTime()};
+function monthOff(t){if(!(t>0))return null;const d=new Date(t),n=new Date();return (n.getFullYear()-d.getFullYear())*12+n.getMonth()-d.getMonth()}
+function monthChips(b){const o=b.boughtAt===-1?'old':monthOff(b.boughtAt);const L=[[0,'今月'],[1,'先月'],[2,'2か月前'],[3,'3か月前'],['old','もっと前']];
+  return `<div class="mchips">${L.map(([v,l])=>`<button class="mc${String(o)===String(v)?' on':''}" data-bm="${esc(b.id)}" data-v="${v}">${l}</button>`).join('')}</div>`}
+document.addEventListener('click',e=>{const m=e.target.closest('[data-mm]');if(m){monthMode=!monthMode;renderCheck();return}
+  const c=e.target.closest('[data-bm]');if(!c||!db)return;const id=c.dataset.bm,b=books.get(id);if(!b||isLim())return;
+  const v=c.dataset.v==='old'?-1:monthTs(+c.dataset.v);save(bdoc(id).update({boughtAt:b.boughtAt===v?null:v}),'買った月')});
 function renderDrawer(){const d=$('#drawer');if(!d)return;if(!drawerId){d.classList.remove('open');$('#dimmer').classList.remove('open');return}
   const b=getBook(drawerId);if(!b){closeBook();return}
   $('#drawerIn').innerHTML=bookCard({id:drawerId,...b});d.classList.add('open');$('#dimmer').classList.add('open')}
@@ -538,12 +554,11 @@ async function isbnList(title,author){const au=firstAu(author);
   const l=au?await ndlIsbns(title,'&creator='+encodeURIComponent(au)):[];if(!l.length)for(const v of await ndlIsbns(title,''))if(!l.includes(v))l.push(v);return l}
 async function isbnFor(title,author){return (await isbnList(title,author))[0]||''}
 let coverBusy=false;
-async function autoCovers(){if(coverBusy||(typeof DEMO!=='undefined'&&DEMO)||!pass)return;coverBusy=true;let did=0;
-  try{const list=[...books,...wishes].filter(([id,b])=>!b.cover&&(!b.coverTry||Date.now()-b.coverTry>7*864e5)).slice(0,4);
-    for(const[id,b]of list){let isbn=isbnOf(b.isbn);if(!/^97[89]\d{10}$/.test(isbn))isbn=await isbnFor(b.title,b.author).catch(()=>'');
-      const c=isbn?await coverFor(isbn):'',up={coverTry:Date.now()};if(c)up.cover=c;if(isbn&&!b.isbn)up.isbn=isbn;
-      try{await api({action:'update',col:'books',id,data:up});did++}catch(e){}}
-    if(did)await pull().catch(()=>{})}finally{coverBusy=false}}
+async function autoCovers(){if(coverBusy||(typeof DEMO!=='undefined'&&DEMO)||!pass)return;
+  if(![...books,...wishes].some(([id,b])=>!b.cover))return;const last=+(LS.get('fb-cvt')||0);if(Date.now()-last<10*60e3)return;
+  coverBusy=true;LS.set('fb-cvt',String(Date.now()));
+  try{const r=await fetch(CFG.supabaseUrl+'/functions/v1/hondana-covers',{method:'POST',headers:{'Content-Type':'application/json',apikey:CFG.supabaseKey},body:JSON.stringify({pass,max:4})});
+    const j=await r.json();if(j&&j.ok&&(j.done||[]).length)await pull().catch(()=>{})}catch(e){}finally{coverBusy=false}}
 async function lookup(isbn){isbn=isbnOf(isbn);if(isbn.length<10)return null;
   try{const r=await fetch('https://api.openbd.jp/v1/get?isbn='+isbn);const j=await r.json();const s=j&&j[0]&&j[0].summary;
     if(s&&s.title)return{title:s.title,author:String(s.author||'').replace(/[／\/](著|編著|編|訳|監修|原作|画|絵|作)/g,''),cover:s.cover||''}}catch(e){}
