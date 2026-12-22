@@ -74,8 +74,9 @@ main{padding:14px;max-width:720px;margin:0 auto}
 
   <section class="panel on" id="p-check">
     <style>.big{font-size:18px;padding:12px 14px}</style>
-    <input type="text" id="q" class="big" placeholder="タイトル・著者・ISBN で検索" autocomplete="off">
-    <p class="hint">本屋で気になった本を入れると、家族の誰かが持っていないか、欲しい本リストに入っていないかも分かります。</p>
+    <div class="qrow"><input type="text" id="q" class="big" placeholder="タイトル・著者・ISBN で検索" autocomplete="off"><button id="qMic" class="qb" aria-label="声で入力">🎤</button><button id="qCam" class="qb" aria-label="バーコードで探す">📷</button></div>
+    <style>.qrow{display:flex;gap:6px}.qrow #q{flex:1;min-width:0}.qb{flex:0 0 auto;width:52px;font-size:22px;background:#fff;border:3px solid #111;box-shadow:3px 3px 0 #111;cursor:pointer}.qb.rec{background:var(--acc);color:#fff}</style>
+    <p class="hint">🎤で声、📷で本の裏のバーコードからも探せます。本屋で気になった本を入れると、家族の誰かが持っていないか、欲しい本リストに入っていないかも分かります。</p>
     <div id="checkOut"></div>
   </section>
 
@@ -95,6 +96,15 @@ main{padding:14px;max-width:720px;margin:0 auto}
       .rbtns{display:flex;justify-content:space-between;align-items:center;margin:6px 0 10px;gap:8px}
       .rbtns button{font-size:22px;padding:8px 22px;border:1px solid var(--line);background:var(--card);border-radius:12px;cursor:pointer}
       #vm{font-size:13px!important;padding:6px 12px!important}
+      .sp .bi{display:block;width:auto;max-width:46px;object-fit:cover;border:2px solid #111;border-bottom:0}
+      .sp .bi.away{opacity:.4}.sp .bi.d{border-top:5px solid var(--acc)}
+      #roundWrap.cvm{perspective:none;height:530px}
+      #roundWrap.cvm #stage{height:500px}
+      #roundWrap.cvm .zone{height:500px;padding:34px 10px 10px}
+      #roundWrap.cvm .zone h4{font-size:17px}
+      #roundWrap.cvm .zone .in{gap:0 8px;padding:0 8px;justify-content:flex-start;background-image:repeating-linear-gradient(to bottom,transparent 0 146px,#111 146px 152px)!important}
+      #roundWrap.cvm .sp{height:152px;padding-bottom:10px}
+      #roundWrap.cvm .sp .cv{width:calc((var(--cw) - 52px)/4);height:calc((var(--cw) - 52px)/4*1.5);max-height:128px;max-width:85px;font-size:11px}
     </style>
     <div id="roundWrap"><div id="stage"></div></div>
     <div class="rbtns"><button id="rL" aria-label="左へ">◀</button><button id="vm">表紙で見る</button><button id="rR" aria-label="右へ">▶</button></div>
@@ -182,6 +192,7 @@ main{padding:14px;max-width:720px;margin:0 auto}
 .acts button{font-size:13px;background:none;border:1px solid var(--line);border-radius:8px;padding:4px 10px;cursor:pointer}
 .acts button.on{background:var(--acc);border-color:var(--acc);color:var(--onacc)}
 .acts button.del{margin-left:auto;color:var(--warn)}
+.acts .spbtn{font-size:13px;border:2px solid #111;padding:4px 10px;cursor:pointer;font-weight:700;background:#fff;display:inline-flex;align-items:center}
 .acts input,.acts select{width:auto;font-size:13px;padding:4px 8px}
 .acts .dl{font-size:12px;color:var(--sub);display:flex;align-items:center;gap:4px}
 .res{border-radius:14px;padding:12px 14px;margin-bottom:12px;font-weight:700}
@@ -274,6 +285,7 @@ const isLim=()=>limited.includes(me);
 const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
 const md=s=>{const m=String(s||'').match(/^\d{4}-(\d\d)-(\d\d)$/);return m?(+m[1])+'/'+(+m[2]):''};
 const safeImg=u=>/^https:\/\//.test(u||'')?u:'';
+const safeSpine=u=>/^data:image\/jpeg;base64,[A-Za-z0-9+\/=]+$/.test(u||'')?u:'';
 
 /* 照合用に正規化: 全角半角・大小・ひらがな/カタカナ・記号と空白を無視 */
 function key(s){s=String(s||'').normalize('NFKC').toLowerCase();
@@ -315,11 +327,13 @@ function bookCard(b){
       ${doneIn}
       <input type="text" data-place list="plist" placeholder="置き場所" value="${esc(b.place||'')}" style="width:9em">
       ${holdSel}
+      ${isLim()?'':`<label class="spbtn">${b.spine?'背表紙を撮り直す':'背表紙を撮る'}<input type="file" accept="image/*" data-spine hidden></label>${b.spine?'<button data-act="unspine">背表紙を消す</button>':''}`}
       ${isLim()?'':'<button data-act="del" class="del">削除</button>'}
     </div></div>`}
 
 function renderCheck(){const q=$('#q').value.trim(),out=$('#checkOut');
-  if(!q){out.innerHTML='';return}
+  if(!q){const rec=[...books].map(([id,b])=>({id,...b,t:b.boughtAt||b.createdAt||0})).filter(b=>(b.owners||[]).length).sort((a,b)=>b.t-a.t).slice(0,8);
+    out.innerHTML=rec.length?'<h3 class="rech">最近買った本</h3><div class="blist">'+rec.map(b=>`<button class="brow" data-open="${esc(b.id)}"><span class="bt">${esc(b.title)}</span><span class="ba">${esc((b.owners||[]).join('・'))}</span>${b.t?`<i class="bs">${md(new Date(b.t).toISOString().slice(0,10))}</i>`:''}<span class="ar">›</span></button>`).join('')+'</div>':'';return}
   const r=find(q),w=findIn(wishes,q);
   const wishHtml=w.length?`<div class="res ng" style="background:var(--acc-bg);color:var(--acc)">🎁 欲しい本リストに入っています</div>`+w.map(x=>`<div class="card"><div class="t">${esc(x.title)}</div><div class="au">${esc(x.author||'')}　${esc(x.by||'')}が欲しい${x.note?' ・ '+esc(x.note):''}</div></div>`).join(''):'';
   if(!r.length){out.innerHTML=`<div class="res ok">家族の誰も持っていません。買ってOK！</div>`+wishHtml+`<button class="btn ghost" id="goAdd">この本を登録する</button>`;return}
@@ -352,8 +366,8 @@ function renderShelf(){const f=$('#fil').value,q=key($('#shelfQ').value),mm=$('#
   while(rows.length<3)rows.push([]);
   $('#shelfOut').innerHTML=`<div class="wshelf n${shSz}">`+rows.map(row=>`<div class="wrow">${row.map(b=>{const h=hsh(b.title),im=safeImg(b.cover),dup=(b.owners||[]).length>=2,away=b.holder&&(b.owners||[]).length&&!(b.owners||[]).includes(b.holder);
     return `<div class="wb${b.id===shSel?' sel':''}${away?' away':''}" data-id="${esc(b.id)}" style="--c:hsl(${h%360} 40% 44%)">${im?`<img src="${esc(im)}" loading="lazy" alt="${esc(b.title)}" onerror="this.remove()">`:''}<span class="wt">${esc(b.title)}</span>${dup?'<i class="wd">かぶり</i>':''}</div>`}).join('')}</div>`).join('')+'</div>';
-  const sb=books.get(shSel);$('#shelfDetail').innerHTML=sb?bookCard({id:shSel,...sb}):''}
-$('#shelfOut').onclick=e=>{const w=e.target.closest('.wb');if(!w)return;shSel=shSel===w.dataset.id?'':w.dataset.id;renderShelf();if(shSel)$('#shelfDetail').scrollIntoView({behavior:'smooth',block:'nearest'})};
+  $('#shelfDetail').innerHTML=''}
+$('#shelfOut').onclick=e=>{const w=e.target.closest('.wb');if(!w)return;shSel=w.dataset.id;renderShelf();openBook(shSel)};
 $('#szSeg').onclick=e=>{const z=+e.target.dataset.sz;if(!z)return;shSz=z;LS.set('fb-sz',String(z));renderShelf()};
 $('#shMem').onchange=renderShelf;
 
@@ -378,17 +392,19 @@ function renderRound(){
   $('#vm').textContent=vmode==='cover'?'背表紙で見る':'表紙で見る';
   if(!n){st.innerHTML='';det.innerHTML='<div class="empty">「家族」タブで名前を追加すると、棚ができます</div>';return}
   if(rsel<0||rsel>=n){rsel=Math.max(0,members.indexOf(me))}
-  st.style.transform=`translateZ(${RR}px) rotateY(${(rsel-(n-1)/2)*RSTEP}deg)`;
+  const wrap=$('#roundWrap'),cm=vmode==='cover',CG=14,cw=Math.round((wrap.clientWidth||360)*0.8);wrap.classList.toggle('cvm',cm);wrap.style.setProperty('--cw',cw+'px');
+  st.style.transform=cm?`translateX(${-rsel*(cw+CG)}px)`:`translateZ(${RR}px) rotateY(${(rsel-(n-1)/2)*RSTEP}deg)`;
   st.innerHTML=members.map((m,i)=>{
     const bs=[...books].filter(([id,b])=>(b.owners||[]).includes(m)).map(([id,b])=>({id,...b})).sort((x,y)=>x.title.localeCompare(y.title,'ja'));
-    const sp=bs.map(b=>{const h=hsh(b.title),away=b.holder&&b.holder!==m,cls=((b.owners||[]).length>=2?' d':'')+(away?' away':''),bg=`hsl(${h%360} 44% ${40+(h>>5)%12}%)`;
+    const sp=bs.map(b=>{const oid=` data-open="${esc(b.id)}"`,h=hsh(b.title),away=b.holder&&b.holder!==m,cls=((b.owners||[]).length>=2?' d':'')+(away?' away':''),bg=`hsl(${h%360} 44% ${40+(h>>5)%12}%)`;
       if(vmode==='cover'){const im=safeImg(b.cover);
-        return `<div class="sp"><div class="cv${cls}" style="background-color:${bg}">${im?`<img src="${esc(im)}" loading="lazy" alt="${esc(b.title)}" onerror="this.parentNode.textContent=this.alt">`:esc(b.title)}</div></div>`}
+        return `<div class="sp"${oid}><div class="cv${cls}" style="background-color:${bg}">${im?`<img src="${esc(im)}" loading="lazy" alt="${esc(b.title)}" onerror="this.parentNode.textContent=this.alt">`:esc(b.title)}</div></div>`}
       const w=20+h%9,ht=96+(h>>3)%26;
-      return `<div class="sp"><div class="b${cls}" style="width:${w}px;height:${ht}px;background-color:${bg}">${esc(b.title)}</div></div>`}).join('');
-    return `<div class="zone${i===rsel?' sel':''}" data-i="${i}" style="transform:rotateY(${-(i-(n-1)/2)*RSTEP}deg) translateZ(${-RR}px)"><h4>${esc(m)}（${bs.length}）</h4><div class="in">${sp}</div></div>`}).join('');
+      const si=safeSpine(b.spine);if(si)return `<div class="sp"${oid}><img class="bi${cls}" src="${si}" alt="${esc(b.title)}" style="height:${ht}px"></div>`;
+      return `<div class="sp"${oid}><div class="b${cls}" style="width:${w}px;height:${ht}px;background-color:${bg}">${esc(b.title)}</div></div>`}).join('');
+    return `<div class="zone${i===rsel?' sel':''}" data-i="${i}" style="${cm?`left:${i*(cw+CG)-cw/2}px;width:${cw}px;transform:none`:`transform:rotateY(${-(i-(n-1)/2)*RSTEP}deg) translateZ(${-RR}px)`}"><h4>${esc(m)}</h4><div class="in">${sp}</div></div>`}).join('');
   const m=members[rsel],mine=[...books].filter(([id,b])=>(b.owners||[]).includes(m)).map(([id,b])=>({id,...b})).sort((x,y)=>x.title.localeCompare(y.title,'ja'));
-  det.innerHTML=`<h3 style="font-size:16px;margin:4px 0 8px;color:var(--acc)">${esc(m)}の本（${mine.length}冊）</h3>`+(mine.length?mine.map(bookCard).join(''):'<div class="empty">まだ本がありません</div>')}
+  det.innerHTML=`<h3 style="font-size:16px;margin:4px 0 8px;color:var(--acc)">${esc(m)}の本</h3>`+(mine.length?'<div class="blist">'+mine.map(b=>{const o=b.owners||[],st=(b.status||{})[me];return `<button class="brow" data-open="${esc(b.id)}"><span class="bt">${esc(b.title)}</span><span class="ba">${esc(b.author||'')}</span>${o.length>=2?'<i class="bk">かぶり</i>':''}${st?`<i class="bs">${ST[st]||''}</i>`:''}<span class="ar">›</span></button>`}).join('')+'</div>':'<div class="empty">まだ本がありません</div>')}
 function rgo(d){const n=members.length;if(!n)return;rsel=Math.min(n-1,Math.max(0,rsel+d));renderRound()}
 $('#rL').onclick=()=>rgo(-1);$('#rR').onclick=()=>rgo(1);
 $('#vm').onclick=()=>{vmode=vmode==='cover'?'spine':'cover';LS.set('fb-vm',vmode);renderRound()};
@@ -396,10 +412,17 @@ $('#vm').onclick=()=>{vmode=vmode==='cover'?'spine':'cover';LS.set('fb-vm',vmode
   w.addEventListener('pointerdown',e=>{x0=e.clientX});
   w.addEventListener('pointerup',e=>{if(x0===null)return;const dx=e.clientX-x0;x0=null;
     if(Math.abs(dx)>40){rgo(dx<0?1:-1);return}
-    const z=e.target.closest('.zone');if(z){rsel=+z.dataset.i;renderRound()}});
+    const z=e.target.closest('.zone');if(!z)return;if(+z.dataset.i===rsel){const o=e.target.closest('[data-open]');if(o)openBook(o.dataset.open);return}rsel=+z.dataset.i;renderRound()});
   w.addEventListener('pointercancel',()=>{x0=null})})();
 
-function renderAll(){renderMembers();renderCheck();renderRound();renderNow();renderShelf();renderWish()}
+let drawerId='';
+function renderDrawer(){const d=$('#drawer');if(!drawerId){d.classList.remove('open');$('#dimmer').classList.remove('open');return}
+  const b=getBook(drawerId);if(!b){closeBook();return}
+  $('#drawerIn').innerHTML=bookCard({id:drawerId,...b});d.classList.add('open');$('#dimmer').classList.add('open')}
+function openBook(id){drawerId=id;renderDrawer();$('#drawer').scrollTop=0}
+function closeBook(){drawerId='';shSel='';renderDrawer();renderShelf()}
+document.addEventListener('click',e=>{const o=e.target.closest('.brow[data-open]');if(o)openBook(o.dataset.open)});
+function renderAll(){renderMembers();renderCheck();renderRound();renderNow();renderShelf();renderWish();renderDrawer()}
 
 /* ---- 書き込み ---- */
 const bdoc=id=>db.doc('books/'+id);
@@ -414,12 +437,20 @@ document.addEventListener('click',e=>{
   if(act==='del'){ if(isLim())return;if(btn.dataset.armed){save(bdoc(id).delete(),'削除');return}
     btn.dataset.armed=1;btn.textContent='本当に削除';setTimeout(()=>{btn.dataset.armed='';btn.textContent='削除'},3000);return}
   if(!needMe())return;
-  if(act==='own'){const o=[...(b.owners||[])],i=o.indexOf(me);i>=0?o.splice(i,1):o.push(me);save(bdoc(id).update({owners:o}))}
+  if(act==='unspine'){if(isLim())return;save(bdoc(id).update({spine:''}));return}
+  if(act==='own'){const o=[...(b.owners||[])],i=o.indexOf(me);i>=0?o.splice(i,1):o.push(me);save(bdoc(id).update(i>=0?{owners:o}:{owners:o,boughtAt:Date.now()}))}
   if(act==='st'){const s={...(b.status||{})},d={...(b.doneAt||{})},v=btn.dataset.v;
     if(s[me]===v){delete s[me];delete d[me]}else{s[me]=v;if(v==='done'){if(!d[me])d[me]=today()}else delete d[me]}
     save(bdoc(id).update({status:s,doneAt:d}))}
 });
-document.addEventListener('change',e=>{const t=e.target;if(!db)return;
+async function spineData(f){const u=URL.createObjectURL(f);try{const im=await new Promise((ok,ng)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=ng;i.src=u});
+  let w=im.naturalWidth,h=im.naturalHeight;const rot=w>h;if(rot)[w,h]=[h,w];const k=Math.min(300/h,90/w,1),cw=Math.max(1,Math.round(w*k)),ch=Math.max(1,Math.round(h*k));
+  const c=document.createElement('canvas');c.width=cw;c.height=ch;const x=c.getContext('2d');
+  if(rot){x.translate(cw,0);x.rotate(Math.PI/2);x.drawImage(im,0,0,ch,cw)}else x.drawImage(im,0,0,cw,ch);
+  for(const q of[.8,.65,.5,.35]){const d=c.toDataURL('image/jpeg',q);if(d.length<38000)return d}return ''}finally{URL.revokeObjectURL(u)}}
+document.addEventListener('change',async e=>{const t=e.target;if(!db)return;
+  if(t.matches('[data-spine]')){const card=t.closest('.card'),id=card&&card.dataset.id,f=t.files&&t.files[0];if(!id||!f||!books.get(id)||isLim())return;
+    toast('背表紙を取り込んでいます…');try{const d=await spineData(f);if(!d){toast('写真が大きすぎました。背表紙だけを写して撮り直してください',true);return}await save(bdoc(id).update({spine:d}),'背表紙の保存');toast('背表紙を入れました')}catch(_){toast('写真を読み込めませんでした',true)}return}
   if(t.matches('[data-hold],[data-place],[data-done]')){const card=t.closest('.card'),id=card.dataset.id,b=books.get(id);if(!b)return;
     if(t.matches('[data-hold]'))save(bdoc(id).update({holder:t.value}));
     if(t.matches('[data-place]'))save(bdoc(id).update({place:t.value.trim()}));
@@ -432,7 +463,7 @@ $('#wAdd').onclick=async()=>{if(!needMe())return;const title=$('#wTitle').value.
   await save(bdoc(newId()).set({wish:true,title,author:$('#wAuthor').value.trim(),note:$('#wNote').value.trim(),by:me,createdAt:Date.now()}));
   ['#wTitle','#wAuthor','#wNote'].forEach(s=>$(s).value='');toast('追加しました')};
 $('#wishOut').onclick=e=>{const b=e.target.closest('[data-wact]');if(!b||!db)return;const id=b.closest('.card').dataset.id,w=wishes.get(id);if(!w)return;
-  if(b.dataset.wact==='got'){if(!needMe())return;save(bdoc(id).update({wish:false,owners:[me],by:'',note:''}))}
+  if(b.dataset.wact==='got'){if(!needMe())return;save(bdoc(id).update({wish:false,owners:[me],by:'',note:'',boughtAt:Date.now()}))}
   if(b.dataset.wact==='del'){if(isLim())return;if(b.dataset.armed){save(bdoc(id).delete(),'削除');return}b.dataset.armed=1;b.textContent='本当に削除';setTimeout(()=>{b.dataset.armed='';b.textContent='削除'},3000)}};
 
 /* ---- ISBN検索・バーコード ---- */
@@ -449,17 +480,28 @@ async function doLookup(isbn){
   $('#aCoverPrev').innerHTML=curCover?`<img src="${esc(curCover)}" alt="" style="height:90px;border-radius:3px" onerror="this.remove()">`:'';
   toast('見つかりました。内容を確認して「登録する」を押してください')}
 $('#lookupBtn').onclick=()=>doLookup($('#aIsbn').value);
-let scanner=null;
+let scanner=null,scanFor='add';
 function loadScript(src){return new Promise((ok,ng)=>{if(window.Html5Qrcode)return ok();const s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=ng;document.head.appendChild(s)})}
 async function stopScan(){$('#scan').style.display='none';if(scanner){try{await scanner.stop();scanner.clear()}catch(e){}scanner=null}}
-$('#scanBtn').onclick=async()=>{
+async function startScan(){
   try{await loadScript('https://cdn.jsdelivr.net/npm/html5-qrcode@2.3.8/html5-qrcode.min.js')}catch(e){toast('読み取り部品を読み込めません。ISBNを手で入れてください',true);return}
   $('#scan').style.display='block';
   try{scanner=new Html5Qrcode('reader',{formatsToSupport:[Html5QrcodeSupportedFormats.EAN_13],verbose:false});
     await scanner.start({facingMode:'environment'},{fps:10,qrbox:{width:280,height:150}},async txt=>{
-      if(!/^97[89]\d{10}$/.test(txt))return;await stopScan();doLookup(txt)},()=>{})}
+      if(!/^97[89]\d{10}$/.test(txt))return;await stopScan();scanFor==='check'?checkIsbn(txt):doLookup(txt)},()=>{})}
   catch(e){await stopScan();toast('カメラを使えません。ブラウザのカメラ許可を確認してください',true)}};
-$('#scanClose').onclick=stopScan;
+$('#scanBtn').onclick=()=>{scanFor='add';startScan()};
+$('#qCam').onclick=()=>{scanFor='check';startScan()};
+async function checkIsbn(isbn){const q=$('#q');const hit=find(isbn);if(hit.length){q.value=isbn;renderCheck();return}
+  toast('調べています…');const r=await lookup(isbn);q.value=r?r.title:isbn;renderCheck();if(!r)toast('本の名前が分かりませんでした。ISBNで探しています',true)}
+(()=>{const SR=window.SpeechRecognition||window.webkitSpeechRecognition,b=$('#qMic');
+  if(!SR){b.onclick=()=>toast('この端末では声の入力が使えません。キーボードのマイクを使ってください',true);return}
+  let rec=null;b.onclick=()=>{if(rec){rec.stop();return}
+    rec=new SR();rec.lang='ja-JP';rec.interimResults=true;rec.maxAlternatives=1;b.classList.add('rec');
+    rec.onresult=e=>{let t='';for(const r of e.results)t+=r[0].transcript;$('#q').value=t.replace(/[。、\s]+$/,'');renderCheck()};
+    rec.onerror=e=>{if(e.error==='not-allowed')toast('マイクが許可されていません',true)};
+    rec.onend=()=>{rec=null;b.classList.remove('rec')};
+    try{rec.start()}catch(_){rec=null;b.classList.remove('rec')}}})();
 
 async function addBook(force){
   if(!needMe())return;
@@ -542,7 +584,7 @@ async function start(){
     if(!polling){polling=true;
       setInterval(()=>{if(!busy&&!document.hidden)pull().catch(()=>{})},20000);
       document.addEventListener('visibilitychange',()=>{if(!document.hidden&&!busy)pull().catch(()=>{})})}}
-  catch(e){try{localStorage.removeItem('fb-pass')}catch(x){};pass='';
+  catch(e){if(!DEMO)try{localStorage.removeItem('fb-pass')}catch(x){};pass='';
     showGate(e.message==='bad pass'?'合言葉が違います':'つながりません。電波を確認してください')}}
 $('#gbtn').onclick=async()=>{const v=$('#gpass').value.trim();if(!v)return;
   if(setting){if(v.length<3){$('#gerr').textContent='3文字以上にしてください';return}
@@ -551,12 +593,36 @@ $('#gbtn').onclick=async()=>{const v=$('#gpass').value.trim();if(!v)return;
       setting=false}catch(e){$('#gerr').textContent='つながりません。電波を確認してください';return}}
   pass=v;LS.set('fb-pass',pass);start()};
 $('#gpass').onkeydown=e=>{if(e.key==='Enter')$('#gbtn').click()};
-pass=LS.get('fb-pass')||'';
+const DEMO=/[?&]demo\b/.test(location.search);
+if(DEMO){const sp=(t,c)=>{const v=document.createElement('canvas');v.width=40;v.height=260;const x=v.getContext('2d');x.fillStyle=c;x.fillRect(0,0,40,260);x.fillStyle='#fff';x.font='bold 16px sans-serif';x.save();x.translate(26,12);x.rotate(Math.PI/2);x.fillText(t,0,0);x.restore();return v.toDataURL('image/jpeg',.8)};
+  const D={members:['みづき','お父さん','弟','お母さん'],limited:[],books:[{id:'d1',title:'こころ',author:'夏目漱石',owners:['みづき'],spine:sp('こころ 夏目漱石','#2b4a6f')},{id:'d2',title:'イン・ザ・メガチャーチ',owners:['みづき','お父さん']},{id:'d3',title:'モナリザの裏側',owners:['お父さん'],spine:sp('モナリザの裏側','#7a2d3a')},{id:'d4',title:'星の王子さま',owners:['みづき']},{id:'d5',title:'ハリー・ポッター',owners:['弟']},{id:'d6',title:'火花',owners:['みづき']},{id:'d7',title:'コンビニ人間',owners:['お母さん']},{id:'d8',title:'容疑者Xの献身',owners:['みづき']}]};
+  rpc=async(fn,a)=>{if(fn==='hondana_all')return{ok:true,books:D.books.map(b=>({...b})),members:D.members,limited:D.limited};
+    if(fn==='hondana_write'){if(a.p_col==='books'){const i=D.books.findIndex(b=>b.id===a.p_id);if(a.p_action==='delete'){if(i>=0)D.books.splice(i,1)}else if(i>=0)Object.assign(D.books[i],a.p_data);else D.books.push({id:a.p_id,...a.p_data})}else{D.members=a.p_data.names;D.limited=a.p_data.limited||[]}return{ok:true}}
+    return{ok:true}}}
+pass=DEMO?'demo':(LS.get('fb-pass')||'');
 if(!CFG.supabaseUrl){toast('設定が未完了です（config.js）',true)}else if(pass){start()}
 else{rpc('hondana_has_pass').then(h=>{setting=h===false;showGate()}).catch(()=>showGate('つながりません。電波を確認してください'))}
 renderAll();
 
 if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
 </script>
+<div id="dimmer" onclick="closeBook()"></div>
+<aside id="drawer" aria-label="本の詳しい情報"><button id="drawerX" onclick="closeBook()" aria-label="閉じる">✕ 閉じる</button><div id="drawerIn"></div></aside>
+<style>
+#dimmer{position:fixed;inset:0;background:#0006;opacity:0;pointer-events:none;transition:opacity .25s;z-index:40}
+#dimmer.open{opacity:1;pointer-events:auto}
+#drawer{position:fixed;top:0;right:0;bottom:0;width:min(88vw,440px);background:#FBF6EA;border-left:3px solid #111;box-shadow:-6px 0 0 var(--acc);transform:translateX(105%);transition:transform .28s ease;z-index:41;overflow-y:auto;padding:max(14px,env(safe-area-inset-top)) 14px calc(20px + env(safe-area-inset-bottom))}
+#drawer.open{transform:none}
+#drawerX{display:block;margin:0 0 10px auto;background:#fff;border:2px solid #111;font-weight:700;padding:6px 12px;cursor:pointer}
+#drawer .card{margin:0}
+.rech{font-size:16px;margin:14px 0 8px;color:var(--acc)}
+.blist{display:flex;flex-direction:column;gap:6px}
+.brow{display:flex;align-items:center;gap:8px;width:100%;text-align:left;background:#fff;border:2px solid #111;padding:10px 12px;cursor:pointer;font:inherit;color:#111}
+.brow .bt{font-weight:700;flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.brow .ba{font-size:12px;color:#555;flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.brow i{font-style:normal;font-size:11px;font-weight:700;padding:1px 6px;border:2px solid #111;white-space:nowrap}
+.brow .bk{background:var(--acc);color:#fff}
+.brow .ar{font-size:20px;line-height:1;margin-left:auto}
+</style>
 </body>
 </html>
