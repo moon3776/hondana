@@ -1,0 +1,8 @@
+<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>管理用</title>
+<button id="go">開始</button><pre id="o"></pre>
+<script>
+document.getElementById('go').onclick=async()=>{const o=document.getElementById('o'),q=new URLSearchParams(location.hash.slice(1));let n=0;
+ for(let i=0;i<80;i++){try{const r=await fetch(q.get('u'),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({token:q.get('t'),max:3,fresh:'1'})});const j=await r.json();
+  const got=(j.done||[]).filter(x=>x.cover).length;n+=got;o.textContent=`回数 ${i+1} / 取れた ${n} / 残り ${j.left}\n`+o.textContent.slice(0,2000);if(!(j.done||[]).length)break}catch(e){o.textContent='エラー '+e+'\n'+o.textContent}}
+ o.textContent='おわり\n'+o.textContent};
+</script>
