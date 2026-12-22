@@ -111,6 +111,7 @@ main{padding:14px;max-width:720px;margin:0 auto}
       #roundWrap.cvm .sp .cv{position:relative;padding:0!important}
       #roundWrap.cvm .sp .cv img{position:absolute;inset:0;margin:0;width:100%;height:100%;object-fit:cover}
       #roundWrap.cvm .sp .cv.away{opacity:1}
+      #roundWrap.cvm .zone.sel .in{touch-action:none;overscroll-behavior:contain}
       .rdpick{background:#fff;border:2.5px solid #111;padding:10px 12px;margin:0 0 14px;box-shadow:4px 4px 0 var(--acc)}.rdpick summary{font-weight:800;cursor:pointer}.rdl{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}.rdb{border:2px solid #111;background:#fff;padding:7px 10px;font:inherit;font-size:14px;cursor:pointer;text-align:left}.rdb.on{background:var(--acc);color:#fff}
       #roundWrap.cvm .sp .cv.d{border-top:2.5px solid #111!important}
       .tg{font-style:normal;font-size:11px;font-weight:800;padding:2px 6px;border:2px solid #111;background:#fff;color:#111;white-space:nowrap;line-height:1.3}
@@ -328,6 +329,9 @@ button:active,.btn:active,.acts button:active{transform:translate(2px,2px)}
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const ST={want:'読みたい',reading:'読んでる',done:'読了'};
+const FMT={bunko:['文庫',1],shinsho:['新書',1.12],tanko:['単行本',1.26],oban:['大きい本',1.4]};
+const edOf=(b,m)=>({...b,...((b.eds||{})[m]||{})});
+const fmtF=(b,m)=>(FMT[edOf(b,m).fmt]||FMT.tanko)[1];
 const PLACES=['実家のリビング','実家の本棚','お父さんの部屋','弟の部屋','みづきの部屋'];
 let db=null,books=new Map(),wishes=new Map(),members=[],limited=[],me='',loaded=false,pass='',curCover='',vmode='spine',pickFor='',pickList=null,pickBusy=false,monthMode=false;
 const LS={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
@@ -367,7 +371,8 @@ function bookCard(b){
   const placeChip=b.place?`<span class="chip own">🗄 ${esc(b.place)}</span>`:'';
   const holdSel=`<select data-hold><option value="">場所：もと通り</option>${members.map(n=>`<option value="${esc(n)}"${hold===n?' selected':''}>${esc(n)}の所</option>`).join('')}</select>`;
   const dupChip=copies>=2?`<span class="chip dupc">かぶり ${copies}冊</span>`:'';
-  const img=safeImg(b.cover)?`<img class="th" src="${esc(b.cover)}" loading="lazy" alt="" onerror="this.remove()">`:'';
+  const myEd=edOf(b,me),myF=myEd.fmt||'';
+  const img=safeImg(myEd.cover)?`<img class="th" src="${esc(myEd.cover)}" loading="lazy" alt="" onerror="this.remove()">`:'';
   const doneIn=my==='done'?`<label class="dl">読了日<input type="date" data-done value="${esc(da[me]||'')}"></label>`:'';
   return `<div class="card${copies>=2?' dup':''}" data-id="${esc(b.id)}">${img}
     <div class="t">${esc(b.title)}</div><div class="au">${esc(b.author||'')}${b.isbn?' ・ ISBN '+esc(b.isbn):''}</div>
@@ -380,7 +385,7 @@ function bookCard(b){
       ${holdSel}
       ${isLim()?'':`<label class="spbtn">${b.spine?'背表紙を撮り直す':'背表紙を撮る'}<input type="file" accept="image/*" data-spine hidden></label>${b.spine?'<button data-act="unspine">背表紙を消す</button>':''}<button data-act="pickcover">表紙を選ぶ</button>`}
       ${canDel(b)?'<button data-act="del" class="del">削除</button>':''}
-    </div>${mine&&!isLim()?`<div class="bmrow"><span class="hint">買った時期</span>${monthChips(b)}</div>`:''}${pickFor===b.id?`<div class="cvpick"><button class="scb" data-act="scancover">📷 本のバーコードで入れる（いちばん確実）</button>${!pickList||(pickBusy&&!pickList.length)?'<p class="hint">表紙を探しています…</p>':pickList.length?pickList.map((c,i)=>`<button data-act="usecover" data-i="${i}"><img src="${esc(c.u)}" alt=""></button>`).join(''):'<p class="hint">表紙が見つかりませんでした</p>'}${pickBusy&&pickList&&pickList.length?'<p class="hint">さらに探しています…</p>':''}</div>`:''}</div>`}
+    </div>${mine&&!isLim()?`<div class="bmrow"><span class="hint">買った時期</span>${monthChips(b)}</div><div class="bmrow"><span class="hint">私の本の大きさ</span><div class="mchips">${Object.entries(FMT).map(([k,v])=>`<button class="mc${myF===k?' on':''}" data-act="fmt" data-v="${k}">${v[0]}</button>`).join('')}</div></div>`:''}${pickFor===b.id?`<div class="cvpick"><button class="scb" data-act="scancover">📷 本のバーコードで入れる（いちばん確実）</button>${!pickList||(pickBusy&&!pickList.length)?'<p class="hint">表紙を探しています…</p>':pickList.length?pickList.map((c,i)=>`<button data-act="usecover" data-i="${i}"><img src="${esc(c.u)}" alt=""></button>`).join(''):'<p class="hint">表紙が見つかりませんでした</p>'}${pickBusy&&pickList&&pickList.length?'<p class="hint">さらに探しています…</p>':''}</div>`:''}</div>`}
 
 function renderCheck(){const q=$('#q').value.trim(),out=$('#checkOut');
   if(!q){const T=b=>b.boughtAt===-1?0:(b.boughtAt||b.createdAt||0);
@@ -420,9 +425,9 @@ function renderShelf(){const f=$('#fil').value,q=key($('#shelfQ').value);
   $('#shelfCount').textContent='';
   if(!r.length){$('#shelfOut').innerHTML='<div class="empty">該当する本がありません</div>';$('#shelfDetail').innerHTML='';return}
   const who=mm||me,SH=['#1F2A5C','var(--acc)','#0E7C7B','#F2C230'];
-  $('#shelfOut').innerHTML=`<div class="pshelf n${shSz}"><div class="psh"><h3>${mm?esc(mm)+'の棚':'みんなの本'}</h3><b>${r.length}冊</b></div><div class="pgrid">`+r.map(b=>{const h=hsh(b.title),im=safeImg(b.cover),o=b.owners||[],away=b.holder&&o.length&&!o.includes(b.holder),sw=who&&(b.status||{})[who];
+  $('#shelfOut').innerHTML=`<div class="pshelf n${shSz}"><div class="psh"><h3>${mm?esc(mm)+'の棚':'みんなの本'}</h3><b>${r.length}冊</b></div><div class="pgrid">`+r.map(b0=>{const b=who?edOf(b0,who):b0,h=hsh(b.title),im=safeImg(b.cover),o=b.owners||[],away=b.holder&&o.length&&!o.includes(b.holder),sw=who&&(b.status||{})[who];
     const tg=away?[`${b.holder}の所`,'']:o.length>=2?['かぶり','t-dup']:sw==='reading'?['読書中','t-rd']:sw==='want'?['読みたい','']:sw==='done'?['読了','']:null;
-    return `<div class="pit"><div class="wb${b.id===shSel?' sel':''}" data-id="${esc(b.id)}" style="--c:hsl(${h%360} 40% 44%);--sh:${SH[h%4]}">${im?`<img src="${esc(im)}" loading="lazy" alt="${esc(b.title)}" onerror="this.remove()">`:''}<span class="wt">${esc(b.title)}</span></div>${tg?`<i class="tg ${tg[1]}">${esc(tg[0])}</i>`:''}</div>`}).join('')+'</div></div>';
+    return `<div class="pit"><div class="wb${b.id===shSel?' sel':''}" data-id="${esc(b.id)}" style="--c:hsl(${h%360} 40% 44%);--sh:${SH[h%4]};width:${Math.round(100*fmtF(b0,who)/1.4)}%!important">${im?`<img src="${esc(im)}" loading="lazy" alt="${esc(b.title)}" onerror="this.remove()">`:''}<span class="wt">${esc(b.title)}</span></div>${tg?`<i class="tg ${tg[1]}">${esc(tg[0])}</i>`:''}</div>`}).join('')+'</div></div>';
   $('#shelfDetail').innerHTML=''}
 $('#shelfOut').onclick=e=>{const w=e.target.closest('.wb');if(!w)return;shSel=w.dataset.id;renderShelf();openBook(shSel)};
 $('#szSeg').onclick=e=>{const z=+e.target.dataset.sz;if(!z)return;shSz=z;LS.set('fb-sz',String(z));renderShelf()};
@@ -455,12 +460,12 @@ function renderRound(){
   st.style.transform=`translateZ(${R}px) rotateY(${(rsel-(n-1)/2)*RSTEP}deg)`;
   st.innerHTML=members.map((m,i)=>{
     const bs=[...books].filter(([id,b])=>(b.owners||[]).includes(m)).map(([id,b])=>({id,...b})).sort((x,y)=>x.title.localeCompare(y.title,'ja'));
-    const sp=bs.map(b=>{const kb=(b.owners||[]).length>=2?'<i class="kb">かぶり</i>':'',oid=` data-open="${esc(b.id)}"`,h=hsh(b.title),away=b.holder&&b.holder!==m,cls=((b.owners||[]).length>=2?' d':'')+(away?' away':''),bg=`hsl(${h%360} 44% ${40+(h>>5)%12}%)`;
+    const sp=bs.map(b0=>{const b=edOf(b0,m),ff=fmtF(b0,m),kb=(b.owners||[]).length>=2?'<i class="kb">かぶり</i>':'',oid=` data-open="${esc(b.id)}"`,h=hsh(b.title),away=b.holder&&b.holder!==m,cls=((b.owners||[]).length>=2?' d':'')+(away?' away':''),bg=`hsl(${h%360} 44% ${40+(h>>5)%12}%)`;
       if(vmode==='cover'){const im=safeImg(b.cover);
         const SH=['#1F2A5C','var(--acc)','#0E7C7B','#F2C230'],sm=(b.status||{})[m],away2=b.holder&&b.holder!==m;
         const tg=away2?[`${b.holder}の所`,'']:(b.owners||[]).length>=2?['かぶり','t-dup']:sm==='reading'?['読書中','t-rd']:sm==='want'?['読みたい','']:sm==='done'?['読了','']:null;
-        return `<div class="sp"${oid}><div class="cv${cls}" style="background-color:${bg};--sh:${SH[h%4]}">${im?`<img src="${esc(im)}" alt="${esc(b.title)}" onerror="this.parentNode.textContent=this.alt">`:esc(b.title)}</div>${tg?`<i class="tg ${tg[1]}">${esc(tg[0])}</i>`:''}</div>`}
-      const w=20+h%9,ht=96+(h>>3)%26;
+        return `<div class="sp"${oid}><div class="cv${cls}" style="background-color:${bg};--sh:${SH[h%4]};width:${Math.round(100*ff/1.4)}%!important">${im?`<img src="${esc(im)}" alt="${esc(b.title)}" onerror="this.parentNode.textContent=this.alt">`:esc(b.title)}</div>${tg?`<i class="tg ${tg[1]}">${esc(tg[0])}</i>`:''}</div>`}
+      const w=20+h%9,ht=Math.round(92*ff)+h%4;
       const si=safeSpine(b.spine);if(si)return `<div class="sp"${oid}><img class="bi${cls}" src="${si}" alt="${esc(b.title)}" style="height:${ht}px">${kb}</div>`;
       return `<div class="sp"${oid}><div class="b${cls}" style="width:${w}px;height:${ht}px;background-color:${bg}">${esc(b.title)}</div>${kb}</div>`}).join('');
     return `<div class="zone${i===rsel?' sel':''}" data-i="${i}" style="${cm?`left:${-cw/2}px;width:${cw}px;`:''}transform:rotateY(${-(i-(n-1)/2)*RSTEP}deg) translateZ(${-R}px)${K>1?` scale(${K.toFixed(3)})`:''}"><h4>${esc(m)}</h4><div class="in">${sp}</div></div>`}).join('');
@@ -471,11 +476,13 @@ function rgo(d){const n=members.length;if(!n)return;rsel=Math.min(n-1,Math.max(0
 $('#rL').onclick=()=>rgo(-1);$('#rR').onclick=()=>rgo(1);
 $('#vm').onclick=()=>{vmode=vmode==='cover'?'spine':'cover';LS.set('fb-vm',vmode);renderRound()};
 (()=>{const w=$('#roundWrap');let x0=null;
-  w.addEventListener('pointerdown',e=>{x0=e.clientX});
-  w.addEventListener('pointerup',e=>{if(x0===null)return;const dx=e.clientX-x0;x0=null;
-    if(Math.abs(dx)>40){rgo(dx<0?1:-1);return}
+  let y0=0,sc=null,st0=0,moved=0;
+  w.addEventListener('pointerdown',e=>{x0=e.clientX;y0=e.clientY;moved=0;sc=w.classList.contains('cvm')?e.target.closest('.zone.sel .in'):null;st0=sc?sc.scrollTop:0;if(sc)try{w.setPointerCapture(e.pointerId)}catch(_){}});
+  w.addEventListener('pointermove',e=>{if(x0===null||!sc)return;const dy=e.clientY-y0,dx=e.clientX-x0;if(Math.abs(dy)>Math.abs(dx)||moved){if(Math.abs(dy)>6)moved=1;sc.scrollTop=st0-dy}});
+  w.addEventListener('pointerup',e=>{if(x0===null)return;const dx=e.clientX-x0,dy=e.clientY-y0;x0=null;const wasSc=sc&&moved;sc=null;if(wasSc)return;
+    if(Math.abs(dx)>40&&Math.abs(dx)>Math.abs(dy)){rgo(dx<0?1:-1);return}
     const z=e.target.closest('.zone');if(!z)return;if(+z.dataset.i===rsel){const o=e.target.closest('[data-open]');if(o)openBook(o.dataset.open);return}rsel=+z.dataset.i;renderRound()});
-  w.addEventListener('pointercancel',()=>{x0=null})})();
+  w.addEventListener('pointercancel',()=>{x0=null;sc=null})})();
 
 let drawerId='';
 const monthTs=o=>{const d=new Date();return new Date(d.getFullYear(),d.getMonth()-o,1).getTime()};
@@ -516,6 +523,7 @@ document.addEventListener('click',e=>{
       pickBusy=false;if(pickFor===id)renderDrawer()})();return}
   if(act==='scancover'){scanFor='cover:'+id;startScan();return}
   if(act==='usecover'){const c=(pickList||[])[+btn.dataset.i];if(!c)return;pickFor='';pickList=null;save(bdoc(id).update({cover:c.u,isbn:c.v,coverTry:Date.now()}),'表紙');return}
+  if(act==='fmt'){if(isLim())return;const eds={...(b.eds||{})};eds[me]={...(eds[me]||{}),fmt:btn.dataset.v};save(bdoc(id).update({eds}));return}
   if(act==='unspine'){if(isLim())return;save(bdoc(id).update({spine:''}));return}
   if(act==='own'){const o=[...(b.owners||[])],i=o.indexOf(me);i>=0?o.splice(i,1):o.push(me);save(bdoc(id).update(i>=0?{owners:o}:{owners:o,boughtAt:Date.now()}))}
   if(act==='st'){const s={...(b.status||{})},d={...(b.doneAt||{})},v=btn.dataset.v;

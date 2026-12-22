@@ -3,6 +3,6 @@
 <script>
 document.getElementById('f').onchange=async e=>{const o=document.getElementById('o');o.textContent='送信中…';
  try{const t=await e.target.files[0].text();const q=new URLSearchParams(location.hash.slice(1));
-  const r=await fetch(q.get('u'),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({token:q.get('t'),spines:JSON.parse(t)})});
+  const r=await fetch(q.get('u'),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify((()=>{const j=JSON.parse(t);return (j.spines||j.eds)?{...j,token:q.get('t')}:{token:q.get('t'),spines:j}})())});
   o.textContent=await r.text()}catch(err){o.textContent='失敗: '+err}};
 </script>
