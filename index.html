@@ -64,10 +64,17 @@ main{padding:14px;max-width:720px;margin:0 auto}
   <div id="gerr" class="hint"></div>
 </div>
 <datalist id="plist"></datalist>
-<div id="scan" style="display:none;position:fixed;inset:0;z-index:30;background:#000;padding:16px">
-  <div style="color:#fff;text-align:center;margin-bottom:8px">本の裏のバーコード（978で始まる方）を枠に入れてください</div>
-  <div id="reader" style="max-width:420px;margin:0 auto"></div>
-  <div style="text-align:center;margin-top:14px"><button class="btn ghost" id="scanClose">閉じる</button></div>
+<div id="scan" style="display:none;position:fixed;inset:0;z-index:30;background:#000;padding:16px;overflow:auto;-webkit-user-select:none;user-select:none">
+  <div id="scanMsg" style="color:#fff;text-align:center;margin-bottom:8px">本の裏のバーコード（978で始まる方）を枠に入れてください</div>
+  <div id="reader" style="max-width:420px;margin:0 auto;position:relative">
+    <video id="scanV" playsinline muted autoplay style="width:100%;display:block;background:#111;min-height:200px"></video>
+    <div style="position:absolute;left:8%;right:8%;top:32%;bottom:32%;border:3px solid #fff;border-radius:6px;box-shadow:0 0 0 999px #0006;pointer-events:none"></div>
+  </div>
+  <div style="display:flex;gap:10px;justify-content:center;margin-top:14px;flex-wrap:wrap">
+    <label class="btn" style="cursor:pointer">🖼 写真から読む<input type="file" id="scanFile" accept="image/*" style="display:none"></label>
+    <button class="btn ghost" id="scanClose" type="button">閉じる</button>
+  </div>
+  <div style="color:#ccc;text-align:center;margin-top:10px;font-size:13px">うまく読めないときは、バーコードを撮った写真を選んでください</div>
 </div>
 <main>
   <div id="status" class="msg">読み込み中…</div>
@@ -104,6 +111,7 @@ main{padding:14px;max-width:720px;margin:0 auto}
       #roundWrap.cvm .sp .cv{position:relative;padding:0!important}
       #roundWrap.cvm .sp .cv img{position:absolute;inset:0;margin:0;width:100%;height:100%;object-fit:cover}
       #roundWrap.cvm .sp .cv.away{opacity:1}
+      .rdpick{background:#fff;border:2.5px solid #111;padding:10px 12px;margin:0 0 14px;box-shadow:4px 4px 0 var(--acc)}.rdpick summary{font-weight:800;cursor:pointer}.rdl{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}.rdb{border:2px solid #111;background:#fff;padding:7px 10px;font:inherit;font-size:14px;cursor:pointer;text-align:left}.rdb.on{background:var(--acc);color:#fff}
       #roundWrap.cvm .sp .cv.d{border-top:2.5px solid #111!important}
       .tg{font-style:normal;font-size:11px;font-weight:800;padding:2px 6px;border:2px solid #111;background:#fff;color:#111;white-space:nowrap;line-height:1.3}
       .tg.t-dup{background:var(--acc);color:#fff}.tg.t-rd{background:#0E7C7B;color:#fff}
@@ -389,7 +397,9 @@ function renderCheck(){const q=$('#q').value.trim(),out=$('#checkOut');
 
 function renderNow(){const out=$('#nowOut');
   if(!members.length){out.innerHTML='<div class="empty">「家族」タブで名前を追加すると表示されます</div>';return}
-  out.innerHTML='<div class="who">'+members.map(n=>{
+  const myB=me?[...books].filter(([i,b])=>(b.owners||[]).includes(me)||(b.status||{})[me]).map(([id,b])=>({id,...b})).sort((x,y)=>x.title.localeCompare(y.title,'ja')):[];
+  const pick=me?`<details class="rdpick"${myB.some(b=>(b.status||{})[me]==='reading')?'':' open'}><summary>読んでいる本を選ぶ</summary><p class="hint">押すと「読んでる」になります。もう一度押すと外れます。</p><div class="rdl">`+myB.map(b=>{const on=(b.status||{})[me]==='reading';return `<button class="rdb${on?' on':''}" data-rd="${esc(b.id)}">${on?'📖 ':''}${esc(b.title)}</button>`}).join('')+'</div></details>':'';
+  out.innerHTML=pick+'<div class="who">'+members.map(n=>{
     const rd=[...books].filter(([i,b])=>(b.status||{})[n]==='reading').map(([i,b])=>b);
     const dn=[...books].filter(([i,b])=>(b.status||{})[n]==='done').map(([i,b])=>({...b,d:(b.doneAt||{})[n]||''})).sort((a,b)=>b.d.localeCompare(a.d));
     return `<h3>${esc(n)}　<span class="au">読了 ${dn.length}冊</span></h3>`
@@ -490,6 +500,8 @@ function newId(){return 'b'+Date.now().toString(36)+Math.random().toString(36).s
 const getBook=id=>books.get(id)||wishes.get(id);
 const canDel=b=>!isLim()&&!!me&&(b.wish?(!b.by||b.by===me):((b.owners||[]).length?(b.owners||[]).every(o=>o===me):true));
 
+document.addEventListener('click',e=>{const r=e.target.closest('[data-rd]');if(!r||!db||!needMe())return;const id=r.dataset.rd,b=books.get(id);if(!b)return;
+  const st={...(b.status||{})},d={...(b.doneAt||{})};if(st[me]==='reading')delete st[me];else{st[me]='reading';delete d[me]}save(bdoc(id).update({status:st,doneAt:d}))});
 document.addEventListener('click',e=>{
   const btn=e.target.closest('[data-act]');if(!btn||!db)return;
   const card=btn.closest('.card'),id=card.dataset.id,b=books.get(id);if(!b)return;
@@ -575,16 +587,32 @@ async function doLookup(isbn){
   $('#aCoverPrev').innerHTML=curCover?`<img src="${esc(curCover)}" alt="" style="height:90px;border-radius:3px" onerror="this.remove()">`:'';
   toast('見つかりました。内容を確認して「登録する」を押してください')}
 $('#lookupBtn').onclick=()=>doLookup($('#aIsbn').value);
-let scanner=null,scanFor='add';
-function loadScript(src){return new Promise((ok,ng)=>{if(window.Html5Qrcode)return ok();const s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=ng;document.head.appendChild(s)})}
-async function stopScan(){$('#scan').style.display='none';if(scanner){try{await scanner.stop();scanner.clear()}catch(e){}scanner=null}}
+let scanFor='add',scanStream=null,scanTimer=0,zx=null;
+const ZXURL='https://cdn.jsdelivr.net/npm/zxing-wasm@2/dist/es/reader/index.js';
+async function decoder(){
+  if('BarcodeDetector' in window){try{const f=await BarcodeDetector.getSupportedFormats();if(f.includes('ean_13')){const bd=new BarcodeDetector({formats:['ean_13']});return async src=>{const r=await bd.detect(src instanceof Blob?await createImageBitmap(src):src);return r.map(x=>x.rawValue)}}}catch(e){}}
+  if(!zx)zx=await import(ZXURL);
+  return async src=>{const r=await zx.readBarcodes(src,{formats:['EAN13'],tryHarder:true,maxNumberOfSymbols:2});return r.filter(x=>x.isValid!==false).map(x=>x.text)}}
+async function gotIsbn(txt){await stopScan();scanFor.startsWith('cover:')?coverByScan(scanFor.slice(6),txt):scanFor==='check'?checkIsbn(txt):doLookup(txt)}
+const pickIsbn=a=>(a||[]).find(t=>/^97[89]\d{10}$/.test(t));
+async function stopScan(){$('#scan').style.display='none';clearInterval(scanTimer);scanTimer=0;if(scanStream){scanStream.getTracks().forEach(t=>t.stop());scanStream=null}$('#scanV').srcObject=null}
 async function startScan(){
-  try{await loadScript('https://cdn.jsdelivr.net/npm/html5-qrcode@2.3.8/html5-qrcode.min.js')}catch(e){toast('読み取り部品を読み込めません。ISBNを手で入れてください',true);return}
-  $('#scan').style.display='block';
-  try{scanner=new Html5Qrcode('reader',{formatsToSupport:[Html5QrcodeSupportedFormats.EAN_13],verbose:false});
-    await scanner.start({facingMode:'environment'},{fps:10,qrbox:{width:280,height:150}},async txt=>{
-      if(!/^97[89]\d{10}$/.test(txt))return;await stopScan();scanFor.startsWith('cover:')?coverByScan(scanFor.slice(6),txt):scanFor==='check'?checkIsbn(txt):doLookup(txt)},()=>{})}
-  catch(e){await stopScan();toast('カメラを使えません。ブラウザのカメラ許可を確認してください',true)}};
+  $('#scan').style.display='block';$('#scanMsg').textContent='本の裏のバーコード（978で始まる方）を枠に入れてください';
+  let dec;try{dec=await decoder()}catch(e){$('#scanMsg').textContent='読み取り部品を読み込めません。ISBNを手で入れてください';return}
+  try{scanStream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:1920},height:{ideal:1080}},audio:false})}
+  catch(e){$('#scanMsg').textContent='カメラを使えません。下の「写真から読む」を使ってください';return}
+  const v=$('#scanV');v.srcObject=scanStream;try{await v.play()}catch(e){}
+  const c=document.createElement('canvas'),x=c.getContext('2d',{willReadFrequently:true});let busy=false;
+  scanTimer=setInterval(async()=>{if(busy||!v.videoWidth||!scanStream)return;busy=true;
+    try{const W=v.videoWidth,H=v.videoHeight,cw=Math.round(W*.84),ch=Math.round(H*.36);c.width=cw;c.height=ch;x.drawImage(v,(W-cw)/2,(H-ch)/2,cw,ch,0,0,cw,ch);
+      const t=pickIsbn(await dec(x.getImageData(0,0,cw,ch)));if(t){gotIsbn(t)}}catch(e){}busy=false},250)}
+$('#scanClose').onclick=()=>stopScan();
+$('#scanFile').onchange=async e=>{const f=e.target.files&&e.target.files[0];e.target.value='';if(!f)return;
+  $('#scanMsg').textContent='写真を読んでいます…';
+  try{const dec=await decoder();let t=pickIsbn(await dec(f));
+    if(!t){const bm=await createImageBitmap(f),k=Math.min(1,1600/Math.max(bm.width,bm.height)),c=document.createElement('canvas');c.width=Math.round(bm.width*k);c.height=Math.round(bm.height*k);const x=c.getContext('2d');x.drawImage(bm,0,0,c.width,c.height);t=pickIsbn(await dec(x.getImageData(0,0,c.width,c.height)))}
+    if(t){gotIsbn(t)}else $('#scanMsg').textContent='この写真ではバーコードが読めませんでした。978で始まる方を大きく写してください'}
+  catch(err){$('#scanMsg').textContent='写真を読めませんでした'}};
 $('#scanBtn').onclick=()=>{scanFor='add';startScan()};
 $('#qCam').onclick=()=>{scanFor='check';startScan()};
 async function coverByScan(id,isbn){toast('表紙を探しています…');const u=await coverFor(isbn);pickFor='';pickList=null;
