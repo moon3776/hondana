@@ -378,7 +378,7 @@ function renderRound(){
   $('#vm').textContent=vmode==='cover'?'背表紙で見る':'表紙で見る';
   if(!n){st.innerHTML='';det.innerHTML='<div class="empty">「家族」タブで名前を追加すると、棚ができます</div>';return}
   if(rsel<0||rsel>=n){rsel=Math.max(0,members.indexOf(me))}
-  st.style.transform=`translateZ(${RR}px) rotateY(${-(rsel-(n-1)/2)*RSTEP}deg)`;
+  st.style.transform=`translateZ(${RR}px) rotateY(${(rsel-(n-1)/2)*RSTEP}deg)`;
   st.innerHTML=members.map((m,i)=>{
     const bs=[...books].filter(([id,b])=>(b.owners||[]).includes(m)).map(([id,b])=>({id,...b})).sort((x,y)=>x.title.localeCompare(y.title,'ja'));
     const sp=bs.map(b=>{const h=hsh(b.title),away=b.holder&&b.holder!==m,cls=((b.owners||[]).length>=2?' d':'')+(away?' away':''),bg=`hsl(${h%360} 44% ${40+(h>>5)%12}%)`;
@@ -386,7 +386,7 @@ function renderRound(){
         return `<div class="sp"><div class="cv${cls}" style="background-color:${bg}">${im?`<img src="${esc(im)}" loading="lazy" alt="${esc(b.title)}" onerror="this.parentNode.textContent=this.alt">`:esc(b.title)}</div></div>`}
       const w=20+h%9,ht=96+(h>>3)%26;
       return `<div class="sp"><div class="b${cls}" style="width:${w}px;height:${ht}px;background-color:${bg}">${esc(b.title)}</div></div>`}).join('');
-    return `<div class="zone${i===rsel?' sel':''}" data-i="${i}" style="transform:rotateY(${(i-(n-1)/2)*RSTEP}deg) translateZ(${-RR}px)"><h4>${esc(m)}（${bs.length}）</h4><div class="in">${sp}</div></div>`}).join('');
+    return `<div class="zone${i===rsel?' sel':''}" data-i="${i}" style="transform:rotateY(${-(i-(n-1)/2)*RSTEP}deg) translateZ(${-RR}px)"><h4>${esc(m)}（${bs.length}）</h4><div class="in">${sp}</div></div>`}).join('');
   const m=members[rsel],mine=[...books].filter(([id,b])=>(b.owners||[]).includes(m)).map(([id,b])=>({id,...b})).sort((x,y)=>x.title.localeCompare(y.title,'ja'));
   det.innerHTML=`<h3 style="font-size:16px;margin:4px 0 8px;color:var(--acc)">${esc(m)}の本（${mine.length}冊）</h3>`+(mine.length?mine.map(bookCard).join(''):'<div class="empty">まだ本がありません</div>')}
 function rgo(d){const n=members.length;if(!n)return;rsel=Math.min(n-1,Math.max(0,rsel+d));renderRound()}
