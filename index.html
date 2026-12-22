@@ -510,7 +510,7 @@ function renderRound(){
       return `<div class="sp"${oid}>${fs||rd}<div class="b${cls}" style="width:${w}px;height:${ht}px;background-color:${bg}">${esc(b.title)}</div>${kb}</div>`};
     const covH=Math.round((cw-60)/3*1.5);
     const sp=vmode==='cover'?serGroups(bs).map(x=>x.ser?`<div class="mser" style="--col:${Math.round((cw-60)/3)}px">${one(x.pick).replace('class="sp"','class="sp" style="width:var(--col)"')}${spineRow(x.rest,m,covH)}</div>`:one(x)).join(''):bs.map(one).join('');
-    return `<div class="zone${i===rsel?' sel':''}" data-i="${i}" style="${cm?`left:${-cw/2}px;width:${cw}px;`:''}transform:rotateY(${-(i-(n-1)/2)*RSTEP}deg) translateZ(${-R}px)${K>1?` scale(${K.toFixed(3)})`:''}"><h4>${esc(m)}</h4><div class="in">${sp}</div></div>`}).join('');
+    return `<div class="zone${i===rsel?' sel':''}" data-i="${i}" style="${cm?`left:${-cw/2}px;width:${cw}px;`:''}transform:rotateY(${-(i-(n-1)/2)*RSTEP}deg) translateZ(${-R}px)${K>1?` scale(${K.toFixed(3)})`:''}"><h4>${esc(m)}</h4><div class="inw"><div class="in">${sp}</div></div></div>`}).join('');
   const m=members[rsel],mine=[...books].filter(([id,b])=>(b.owners||[]).includes(m)&&kindOk(b)).map(([id,b])=>({id,...b})).sort(byT);
   det.innerHTML=`<h3 style="font-size:16px;margin:4px 0 8px;color:var(--acc)">${esc(m)}の本</h3>`+(mine.length?'<div class="blist">'+mine.map(b=>{const o=b.owners||[],st=(b.status||{})[me];return `<button class="brow" data-open="${esc(b.id)}"><span class="bt">${esc(b.title)}</span><span class="ba">${esc(b.author||'')}</span>${o.length>=2?'<i class="bk">かぶり</i>':''}${st?`<i class="bs">${ST[st]||''}</i>`:''}<span class="ar">›</span></button>`}).join('')+'</div>':'<div class="empty">まだ本がありません</div>')}
 let lastLW=LW();addEventListener('resize',()=>{if(LW()===lastLW)return;lastLW=LW();clearTimeout(rgo.t);rgo.t=setTimeout(()=>{renderRound();if($('#p-shelf').classList.contains('on'))renderShelf()},150)});
@@ -519,8 +519,10 @@ $('#rL').onclick=()=>rgo(-1);$('#rR').onclick=()=>rgo(1);
 $('#vm').onclick=()=>{vmode=vmode==='cover'?'spine':'cover';LS.set('fb-vm',vmode);renderRound()};
 (()=>{const w=$('#roundWrap');let x0=null;
   let y0=0,sc=null,st0=0,moved=0;
-  w.addEventListener('pointerdown',e=>{x0=e.clientX;y0=e.clientY;moved=0;sc=e.target.closest('.zone.sel .in');st0=sc?sc.scrollTop:0;if(sc)try{w.setPointerCapture(e.pointerId)}catch(_){}});
-  w.addEventListener('pointermove',e=>{if(x0===null||!sc)return;const dy=e.clientY-y0,dx=e.clientX-x0;if(Math.abs(dy)>Math.abs(dx)||moved){if(Math.abs(dy)>6)moved=1;sc.scrollTop=st0-dy}});
+  const off=el=>+(el.dataset.off||0),setOff=(wrap,v)=>{const inn=wrap.firstElementChild;if(!inn)return;const mx=Math.max(0,inn.offsetHeight-wrap.clientHeight);v=Math.max(0,Math.min(mx,v));wrap.dataset.off=v;inn.style.transform=`translateY(${-v}px)`};
+  w.addEventListener('pointerdown',e=>{x0=e.clientX;y0=e.clientY;moved=0;sc=e.target.closest('.zone.sel .inw');st0=sc?off(sc):0;if(sc)try{w.setPointerCapture(e.pointerId)}catch(_){}});
+  w.addEventListener('pointermove',e=>{if(x0===null||!sc)return;const dy=e.clientY-y0,dx=e.clientX-x0;if(Math.abs(dy)>Math.abs(dx)||moved){if(Math.abs(dy)>6)moved=1;setOff(sc,st0-dy)}});
+  w.addEventListener('wheel',e=>{const z=e.target.closest('.zone.sel .inw');if(!z)return;e.preventDefault();setOff(z,off(z)+e.deltaY)},{passive:false});
   w.addEventListener('pointerup',e=>{if(x0===null)return;const dx=e.clientX-x0,dy=e.clientY-y0;x0=null;const wasSc=sc&&moved;sc=null;if(wasSc)return;
     if(Math.abs(dx)>40&&Math.abs(dx)>Math.abs(dy)){rgo(dx<0?1:-1);return}
     const z=e.target.closest('.zone');if(!z)return;if(+z.dataset.i===rsel){const o=e.target.closest('[data-open]');if(o)openBook(o.dataset.open);return}rsel=+z.dataset.i;renderRound()});
@@ -826,6 +828,10 @@ if('serviceWorker' in navigator){let hadCtl=!!navigator.serviceWorker.controller
 .cvbox{width:100%;aspect-ratio:2/3;display:flex;align-items:flex-end;justify-content:flex-start}
 .cvbox>.cv,.cvbox>.wb{flex:none;margin:0!important}
 .mser .cvbox{aspect-ratio:auto}
+#roundWrap .zone .inw{height:100%;overflow:hidden;position:relative;border:2px solid #111;background:#FBF6EA;touch-action:none}
+#roundWrap.cvm .zone .inw{border:0;background:#fff}
+#roundWrap .zone .in{height:auto!important;min-height:100%;overflow:visible!important;border:0!important;will-change:transform}
+#roundWrap .zone:not(.sel) .inw{touch-action:auto}
 .mser{grid-column:1/-1;display:flex;align-items:flex-end;gap:10px;min-width:0}
 .mser>.pit,.mser>.sp{flex:none}
 .msp{display:flex;align-items:flex-end;gap:2px;flex-wrap:wrap;min-width:0;flex:1}
