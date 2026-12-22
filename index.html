@@ -440,7 +440,8 @@ function renderRound(){
   if(!n){st.innerHTML='';det.innerHTML='<div class="empty">「家族」タブで名前を追加すると、棚ができます</div>';return}
   if(rsel<0||rsel>=n){rsel=Math.max(0,members.indexOf(me))}
   const wrap=$('#roundWrap'),cm=vmode==='cover',CG=14,cw=Math.round(Math.min(wrap.clientWidth||innerWidth,innerWidth)*0.64);wrap.classList.toggle('cvm',cm);wrap.style.setProperty('--cw',cw+'px');
-  const R=cm?Math.round((cw+CG)/(2*Math.sin(RSTEP*Math.PI/360))):RR;
+  const K=cm?1:Math.max(1,Math.min(1.8,Math.min(wrap.clientWidth||innerWidth,innerWidth)*0.62/164));wrap.style.height=cm?'':Math.round(340*K+34)+'px';st.style.top=cm?'':Math.round(14+170*(K-1))+'px';
+  const R=cm?Math.round((cw+CG)/(2*Math.sin(RSTEP*Math.PI/360))):Math.round(RR*K);
   st.style.transform=`translateZ(${R}px) rotateY(${(rsel-(n-1)/2)*RSTEP}deg)`;
   st.innerHTML=members.map((m,i)=>{
     const bs=[...books].filter(([id,b])=>(b.owners||[]).includes(m)).map(([id,b])=>({id,...b})).sort((x,y)=>x.title.localeCompare(y.title,'ja'));
@@ -452,7 +453,7 @@ function renderRound(){
       const w=20+h%9,ht=96+(h>>3)%26;
       const si=safeSpine(b.spine);if(si)return `<div class="sp"${oid}><img class="bi${cls}" src="${si}" alt="${esc(b.title)}" style="height:${ht}px">${kb}</div>`;
       return `<div class="sp"${oid}><div class="b${cls}" style="width:${w}px;height:${ht}px;background-color:${bg}">${esc(b.title)}</div>${kb}</div>`}).join('');
-    return `<div class="zone${i===rsel?' sel':''}" data-i="${i}" style="${cm?`left:${-cw/2}px;width:${cw}px;`:''}transform:rotateY(${-(i-(n-1)/2)*RSTEP}deg) translateZ(${-R}px)"><h4>${esc(m)}</h4><div class="in">${sp}</div></div>`}).join('');
+    return `<div class="zone${i===rsel?' sel':''}" data-i="${i}" style="${cm?`left:${-cw/2}px;width:${cw}px;`:''}transform:rotateY(${-(i-(n-1)/2)*RSTEP}deg) translateZ(${-R}px)${K>1?` scale(${K.toFixed(3)})`:''}"><h4>${esc(m)}</h4><div class="in">${sp}</div></div>`}).join('');
   const m=members[rsel],mine=[...books].filter(([id,b])=>(b.owners||[]).includes(m)).map(([id,b])=>({id,...b})).sort((x,y)=>x.title.localeCompare(y.title,'ja'));
   det.innerHTML=`<h3 style="font-size:16px;margin:4px 0 8px;color:var(--acc)">${esc(m)}の本</h3>`+(mine.length?'<div class="blist">'+mine.map(b=>{const o=b.owners||[],st=(b.status||{})[me];return `<button class="brow" data-open="${esc(b.id)}"><span class="bt">${esc(b.title)}</span><span class="ba">${esc(b.author||'')}</span>${o.length>=2?'<i class="bk">かぶり</i>':''}${st?`<i class="bs">${ST[st]||''}</i>`:''}<span class="ar">›</span></button>`}).join('')+'</div>':'<div class="empty">まだ本がありません</div>')}
 addEventListener('resize',()=>{clearTimeout(rgo.t);rgo.t=setTimeout(renderRound,150)});
