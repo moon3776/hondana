@@ -99,7 +99,7 @@ main{padding:14px;max-width:720px;margin:0 auto}
       .sp{position:relative}.sp .kb{position:absolute;bottom:12px;left:50%;transform:translateX(-50%);writing-mode:vertical-rl;font-style:normal;font-size:10px;font-weight:800;line-height:1;padding:3px 1px;background:var(--acc);color:#fff;border:1.5px solid #111;pointer-events:none}
       #roundWrap.cvm .zone{background:#fff!important}
       #roundWrap.cvm .zone .in{display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px 12px!important;align-content:start;padding:6px 10px 14px 6px!important;background:#fff!important;border:0!important;background-image:none!important;overflow-y:auto;height:calc(100% - 4px)}
-      #roundWrap.cvm .sp{height:auto!important;padding:0!important;display:flex;flex-direction:column;align-items:flex-start;gap:8px}
+      #roundWrap.cvm .sp{height:auto!important;padding:0!important;display:flex;flex-direction:column;align-items:flex-start;justify-content:flex-start;align-self:start;gap:8px;margin:0!important}
       #roundWrap.cvm .sp .cv{width:100%!important;max-width:none!important;height:auto!important;max-height:none!important;aspect-ratio:2/3;border:2.5px solid #111!important;box-shadow:5px 5px 0 var(--sh)!important;font-size:12px;opacity:1}
       #roundWrap.cvm .sp .cv.away{opacity:1}
       #roundWrap.cvm .sp .cv.d{border-top:2.5px solid #111!important}
@@ -417,7 +417,7 @@ function renderRound(){
   $('#vm').textContent=vmode==='cover'?'背表紙で見る':'表紙で見る';
   if(!n){st.innerHTML='';det.innerHTML='<div class="empty">「家族」タブで名前を追加すると、棚ができます</div>';return}
   if(rsel<0||rsel>=n){rsel=Math.max(0,members.indexOf(me))}
-  const wrap=$('#roundWrap'),cm=vmode==='cover',CG=14,cw=Math.round((wrap.clientWidth||360)*0.8);wrap.classList.toggle('cvm',cm);wrap.style.setProperty('--cw',cw+'px');
+  const wrap=$('#roundWrap'),cm=vmode==='cover',CG=14,cw=Math.round(Math.min(wrap.clientWidth||innerWidth,innerWidth)*0.8);wrap.classList.toggle('cvm',cm);wrap.style.setProperty('--cw',cw+'px');
   st.style.transform=cm?`translateX(${-rsel*(cw+CG)}px)`:`translateZ(${RR}px) rotateY(${(rsel-(n-1)/2)*RSTEP}deg)`;
   st.innerHTML=members.map((m,i)=>{
     const bs=[...books].filter(([id,b])=>(b.owners||[]).includes(m)).map(([id,b])=>({id,...b})).sort((x,y)=>x.title.localeCompare(y.title,'ja'));
@@ -432,6 +432,7 @@ function renderRound(){
     return `<div class="zone${i===rsel?' sel':''}" data-i="${i}" style="${cm?`left:${i*(cw+CG)-cw/2}px;width:${cw}px;transform:none`:`transform:rotateY(${-(i-(n-1)/2)*RSTEP}deg) translateZ(${-RR}px)`}"><h4>${esc(m)}</h4><div class="in">${sp}</div></div>`}).join('');
   const m=members[rsel],mine=[...books].filter(([id,b])=>(b.owners||[]).includes(m)).map(([id,b])=>({id,...b})).sort((x,y)=>x.title.localeCompare(y.title,'ja'));
   det.innerHTML=`<h3 style="font-size:16px;margin:4px 0 8px;color:var(--acc)">${esc(m)}の本</h3>`+(mine.length?'<div class="blist">'+mine.map(b=>{const o=b.owners||[],st=(b.status||{})[me];return `<button class="brow" data-open="${esc(b.id)}"><span class="bt">${esc(b.title)}</span><span class="ba">${esc(b.author||'')}</span>${o.length>=2?'<i class="bk">かぶり</i>':''}${st?`<i class="bs">${ST[st]||''}</i>`:''}<span class="ar">›</span></button>`}).join('')+'</div>':'<div class="empty">まだ本がありません</div>')}
+addEventListener('resize',()=>{clearTimeout(rgo.t);rgo.t=setTimeout(renderRound,150)});
 function rgo(d){const n=members.length;if(!n)return;rsel=Math.min(n-1,Math.max(0,rsel+d));renderRound()}
 $('#rL').onclick=()=>rgo(-1);$('#rR').onclick=()=>rgo(1);
 $('#vm').onclick=()=>{vmode=vmode==='cover'?'spine':'cover';LS.set('fb-vm',vmode);renderRound()};
@@ -574,7 +575,7 @@ $('#me').onchange=e=>{me=e.target.value;LS.set('fb-me',me);renderAll()};
 
 /* ---- タブ・入力・文字サイズ ---- */
 function tab(t){if(t==='family'&&isLim())t='check';
-  document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.t===t));document.querySelectorAll('.panel').forEach(p=>p.classList.toggle('on',p.id==='p-'+t));LS.set('fb-tab',t);scrollTo(0,0)}
+  document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.t===t));document.querySelectorAll('.panel').forEach(p=>p.classList.toggle('on',p.id==='p-'+t));LS.set('fb-tab',t);scrollTo(0,0);if(t==='round'&&loaded)renderRound()}
 $('#nav').onclick=e=>{if(e.target.dataset.t)tab(e.target.dataset.t)};
 $('#q').oninput=renderCheck;$('#shelfQ').oninput=renderShelf;$('#fil').onchange=renderShelf;
 function applyFs(){const b=LS.get('fb-big')==='1';document.body.classList.toggle('big',b);$('#fs').textContent=b?'文字 標準':'文字 大'}
