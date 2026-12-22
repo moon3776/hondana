@@ -131,7 +131,7 @@ main{padding:14px;max-width:720px;margin:0 auto}
       #roundWrap.cvm .zone h4{font-size:17px}
     </style>
 <div id="roundWrap"><div id="stage"></div></div>
-    <div class="rbtns"><button id="rL" aria-label="左へ">◀</button><button id="vm">表紙で見る</button><div class="ktog sm"><button data-kind="book">本</button><button data-kind="manga">漫画</button></div><button id="rR" aria-label="右へ">▶</button></div>
+    <div class="rbtns"><button id="rL" aria-label="左へ">◀</button><button id="vm">表紙で見る</button><div class="ktog sm"><button data-kind="book">本</button><button data-kind="manga">漫画</button><button data-kind="study">参考書</button></div><button id="rR" aria-label="右へ">▶</button></div>
     <div class="hint" style="text-align:center;margin-top:0">横にスワイプで切り替え、本をタップで詳しく　「かぶり」＝2人以上が持っている本　薄い本＝貸出中</div>
     <div id="roundDetail"></div>
   </section>
@@ -153,7 +153,7 @@ main{padding:14px;max-width:720px;margin:0 auto}
     </div>
     <div class="row" style="align-items:center">
       <div id="szSeg" class="seg"><button data-sz="3">大</button><button data-sz="4">中</button><button data-sz="5">ぎっしり</button></div>
-      <select id="shMem"></select><div class="ktog sm"><button data-kind="book">本</button><button data-kind="manga">漫画</button></div>
+      <select id="shMem"></select><div class="ktog sm"><button data-kind="book">本</button><button data-kind="manga">漫画</button><button data-kind="study">参考書</button></div>
     </div>
     <div id="shelfCount" class="hint"></div>
     <div id="shelfOut"></div>
@@ -182,7 +182,7 @@ main{padding:14px;max-width:720px;margin:0 auto}
     <div class="f"><label>タイトル</label><input type="text" id="aTitle" autocomplete="off"></div>
     <div class="f"><label>著者（任意）</label><input type="text" id="aAuthor" autocomplete="off"></div>
     <div class="f"><label>置き場所（任意）</label><input type="text" id="aPlace" list="plist" autocomplete="off" placeholder="例：実家のリビング"></div>
-    <div class="f"><label>種類</label><select id="aKind"><option value="book">本</option><option value="manga">漫画</option></select></div>
+    <div class="f"><label>種類</label><select id="aKind"><option value="book">本</option><option value="manga">漫画</option><option value="study">参考書</option></select></div>
     <div class="f"><label>私の状態</label>
       <select id="aStatus"><option value="">未設定</option><option value="want">読みたい</option><option value="reading">読んでる</option><option value="done">読了</option></select></div>
     <div class="f"><label><input type="checkbox" id="aOwn" checked> 私が持ってる（買った／借りた本は外す）</label></div>
@@ -342,7 +342,8 @@ const ST={want:'読みたい',reading:'読んでる',done:'読了'};
 const FMT={bunko:['文庫',1],shinsho:['新書',1.12],tanko:['単行本',1.26],oban:['大きい本',1.4]};
 let kindSel=localStorage.getItem('fb-kind')||'book';
 const isManga=b=>b.kind==='manga';
-const kindOk=b=>(kindSel==='manga')===isManga(b);
+const isStudy=b=>b.kind==='study';
+const kindOk=b=>kindSel==='manga'?isManga(b):kindSel==='study'?isStudy(b):!isManga(b)&&!isStudy(b);
 const RSEED=Math.random();const LW=()=>document.documentElement.clientWidth||innerWidth;
 function serGroups(list){const cnt={};list.forEach(b=>{if(isManga(b)&&b.series)cnt[b.series]=(cnt[b.series]||0)+1});const out=[],seen={};
   list.forEach(b=>{if(isManga(b)&&b.series&&cnt[b.series]>1){if(seen[b.series])return;const g=list.filter(x=>isManga(x)&&x.series===b.series),wc=g.filter(x=>x.cover);const pool=wc.length?wc:g;const pick=pool[Math.floor(((hsh(b.series)%997)/997+RSEED)%1*pool.length)];seen[b.series]=1;out.push({ser:1,pick,rest:g.filter(x=>x!==pick)})}else out.push(b)});return out}
@@ -410,7 +411,7 @@ function bookCard(b){
       ${holdSel}
       ${isLim()?'':`<label class="spbtn">${b.spine?'背表紙を撮り直す':'背表紙を撮る'}<input type="file" accept="image/*" data-spine hidden></label>${b.spine?'<button data-act="unspine">背表紙を消す</button>':''}<button data-act="pickcover">表紙を選ぶ</button>`}
       ${canDel(b)?'<button data-act="del" class="del">削除</button>':''}
-    </div>${mine&&!isLim()?`<div class="bmrow"><span class="hint">買った時期</span>${monthChips(b)}</div><div class="bmrow"><span class="hint">私の本の大きさ</span><div class="mchips">${Object.entries(FMT).map(([k,v])=>`<button class="mc${myF===k?' on':''}" data-act="fmt" data-v="${k}">${v[0]}</button>`).join('')}</div></div>`:''}${pickFor===b.id?`<div class="cvpick"><button class="scb" data-act="scancover">📷 本のバーコードで入れる（いちばん確実）</button>${!pickList||(pickBusy&&!pickList.length)?'<p class="hint">表紙を探しています…</p>':pickList.length?pickList.map((c,i)=>`<button data-act="usecover" data-i="${i}"><img src="${esc(c.u)}" alt=""></button>`).join(''):'<p class="hint">表紙が見つかりませんでした</p>'}${pickBusy&&pickList&&pickList.length?'<p class="hint">さらに探しています…</p>':''}</div>`:''}</div>`}
+    </div>${mine&&!isLim()?`<div class="bmrow"><span class="hint">買った時期</span>${monthChips(b)}</div><div class="bmrow"><span class="hint">種類</span><div class="mchips">${[['book','本'],['manga','漫画'],['study','参考書']].map(([k,v])=>`<button class="mc${(b.kind||'book')===k?' on':''}" data-act="kind" data-v="${k}">${v}</button>`).join('')}</div></div><div class="bmrow"><span class="hint">私の本の大きさ</span><div class="mchips">${Object.entries(FMT).map(([k,v])=>`<button class="mc${myF===k?' on':''}" data-act="fmt" data-v="${k}">${v[0]}</button>`).join('')}</div></div>`:''}${pickFor===b.id?`<div class="cvpick"><button class="scb" data-act="scancover">📷 本のバーコードで入れる（いちばん確実）</button>${!pickList||(pickBusy&&!pickList.length)?'<p class="hint">表紙を探しています…</p>':pickList.length?pickList.map((c,i)=>`<button data-act="usecover" data-i="${i}"><img src="${esc(c.u)}" alt=""></button>`).join(''):'<p class="hint">表紙が見つかりませんでした</p>'}${pickBusy&&pickList&&pickList.length?'<p class="hint">さらに探しています…</p>':''}</div>`:''}</div>`}
 
 function renderCheck(){const q=$('#q').value.trim(),out=$('#checkOut');
   if(!q){const T=b=>b.boughtAt===-1?0:(b.boughtAt||b.createdAt||0);
@@ -457,7 +458,7 @@ function renderShelf(){const f=$('#fil').value,q=key($('#shelfQ').value);
   const who=mm||me,SH=['#1F2A5C','var(--acc)','#0E7C7B','#F2C230'];
   $('#shelfOut').innerHTML=`<div class="pshelf n${shSz}"><div class="psh"><h3>${mm?esc(mm)+'の棚':'みんなの本'}</h3><b>${r.length}冊</b></div><div class="pgrid">`+(()=>{const one=b0=>{const b=who?edOf(b0,who):b0,h=hsh(b.title),im=safeImg(b.cover),o=b.owners||[],away=b.holder&&o.length&&!o.includes(b.holder),sw=who&&(b.status||{})[who];
     const tl=tagsOf(b0,who);
-    return `<div class="pit"><div class="wb${b.id===shSel?' sel':''}" data-id="${esc(b.id)}" style="--c:hsl(${h%360} 40% 44%);--sh:${SH[h%4]};width:${Math.round(100*fmtF(b0,who)/1.4)}%!important">${im?`<img src="${esc(im)}" loading="lazy" alt="${esc(b.title)}" onerror="this.remove()">`:''}<span class="wt">${esc(b.title)}</span></div>${tagsH(tl)}</div>`};const W=$('#shelfOut').clientWidth||LW()-40,col=(W-(shSz-1)*14)/shSz,H=Math.round(col*1.5*0.8);
+    return `<div class="pit"><div class="cvbox"><div class="wb${b.id===shSel?' sel':''}" data-id="${esc(b.id)}" style="--c:hsl(${h%360} 40% 44%);--sh:${SH[h%4]};width:${Math.round(100*fmtF(b0,who)/1.4)}%!important">${im?`<img src="${esc(im)}" loading="lazy" alt="${esc(b.title)}" onerror="this.remove()">`:''}<span class="wt">${esc(b.title)}</span></div></div>${tagsH(tl)}</div>`};const W=$('#shelfOut').clientWidth||LW()-40,col=(W-(shSz-1)*14)/shSz,H=Math.round(col*1.5*0.8);
     return serGroups(r).map(x=>x.ser?`<div class="mser">${one(x.pick).replace('class="pit"',`class="pit" style="width:${Math.round(col)}px"`)}${spineRow(x.rest,who,H)}</div>`:one(x)).join('')})()+'</div></div>';
   $('#shelfDetail').innerHTML=''}
 $('#shelfOut').onclick=e=>{const w=e.target.closest('.wb,.ms');if(!w)return;shSel=w.dataset.id;renderShelf();openBook(shSel)};
@@ -495,7 +496,7 @@ function renderRound(){
       if(vmode==='cover'){const im=safeImg(b.cover);
         const SH=['#1F2A5C','var(--acc)','#0E7C7B','#F2C230'],sm=(b.status||{})[m],away2=b.holder&&b.holder!==m;
         const tl=tagsOf(b0,m);
-        return `<div class="sp"${oid}><div class="cv${cls}" style="background-color:${bg};--sh:${SH[h%4]};width:${Math.round(100*ff/1.4)}%!important">${im?`<img src="${esc(im)}" alt="${esc(b.title)}" onerror="this.parentNode.textContent=this.alt">`:esc(b.title)}</div>${tagsH(tl)}</div>`}
+        return `<div class="sp"${oid}><div class="cvbox"><div class="cv${cls}" style="background-color:${bg};--sh:${SH[h%4]};width:${Math.round(100*ff/1.4)}%!important">${im?`<img src="${esc(im)}" alt="${esc(b.title)}" onerror="this.parentNode.textContent=this.alt">`:esc(b.title)}</div></div>${tagsH(tl)}</div>`}
       const w=20+h%9,ht=Math.round(92*ff)+h%4;
       const fs=Object.values(b0.status||{}).includes('want')?`<i class="fsn" style="bottom:${ht-2}px"></i>`:'',rd=Object.values(b0.status||{}).includes('reading')?`<i class="fsn rd" style="bottom:${ht-2}px"></i>`:'';
       const si=safeSpine(b.spine);if(si)return `<div class="sp"${oid}>${fs||rd}<img class="bi${cls}" src="${si}" alt="${esc(b.title)}" style="height:${ht}px">${kb}</div>`;
@@ -532,7 +533,7 @@ function renderDrawer(){const d=$('#drawer');if(!d)return;if(!drawerId){d.classL
 function openBook(id){drawerId=id;renderDrawer();$('#drawer').scrollTop=0}
 function closeBook(){drawerId='';shSel='';renderDrawer();renderShelf()}
 document.addEventListener('click',e=>{const o=e.target.closest('.brow[data-open]');if(o)openBook(o.dataset.open)});
-function renderKind(){document.querySelectorAll('.ktog button').forEach(x=>x.classList.toggle('on',x.dataset.kind===kindSel))}
+function renderKind(){const hasS=[...books.values()].some(isStudy);if(!hasS&&kindSel==='study')kindSel='book';document.querySelectorAll('.ktog button').forEach(x=>{x.classList.toggle('on',x.dataset.kind===kindSel);if(x.dataset.kind==='study')x.hidden=!hasS})}
 document.addEventListener('click',e=>{const k=e.target.closest('[data-kind]');if(!k)return;kindSel=k.dataset.kind;localStorage.setItem('fb-kind',kindSel);renderKind();renderRound();renderShelf()});
 function renderAll(){renderKind();renderMembers();renderCheck();renderRound();renderNow();renderShelf();renderWish();renderDrawer()}
 
@@ -559,6 +560,7 @@ document.addEventListener('click',e=>{
       pickBusy=false;if(pickFor===id)renderDrawer()})();return}
   if(act==='scancover'){scanFor='cover:'+id;startScan();return}
   if(act==='usecover'){const c=(pickList||[])[+btn.dataset.i];if(!c)return;pickFor='';pickList=null;save(bdoc(id).update({cover:c.u,isbn:c.v,coverTry:Date.now()}),'表紙');return}
+  if(act==='kind'){if(isLim())return;save(bdoc(id).update({kind:btn.dataset.v}));return}
   if(act==='fmt'){if(isLim())return;const eds={...(b.eds||{})};eds[me]={...(eds[me]||{}),fmt:btn.dataset.v};save(bdoc(id).update({eds}));return}
   if(act==='unspine'){if(isLim())return;save(bdoc(id).update({spine:''}));return}
   if(act==='own'){const o=[...(b.owners||[])],i=o.indexOf(me);i>=0?o.splice(i,1):o.push(me);save(bdoc(id).update(i>=0?{owners:o}:{owners:o,boughtAt:Date.now()}))}
@@ -811,6 +813,9 @@ if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWor
 .ktog.sm button+button{border-left:0!important}
 .ktog.sm button.on,.rbtns .ktog.sm button.on{background:#111!important;color:#fff!important}
 .rbtns #vm{flex:1}
+.cvbox{width:100%;aspect-ratio:2/3;display:flex;align-items:flex-end;justify-content:flex-start}
+.cvbox>.cv,.cvbox>.wb{flex:none;margin:0!important}
+.mser .cvbox{aspect-ratio:auto}
 .mser{grid-column:1/-1;display:flex;align-items:flex-end;gap:10px;min-width:0}
 .mser>.pit,.mser>.sp{flex:none}
 .msp{display:flex;align-items:flex-end;gap:2px;flex-wrap:wrap;min-width:0;flex:1}
