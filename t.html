@@ -1,12 +1,9 @@
 <!doctype html><meta charset="utf-8"><pre id="o">...</pre><script>
 const o=document.getElementById('o');const log=t=>o.textContent+=('\n'+t);
-async function isbns(title,author){const u='https://ndlsearch.ndl.go.jp/api/opensearch?title='+encodeURIComponent(title)+(author?'&creator='+encodeURIComponent(author):'')+'&cnt=10';
- const x=new DOMParser().parseFromString(await (await fetch(u)).text(),'text/xml');const out=[];
- for(const it of x.getElementsByTagName('item')){const t=(it.getElementsByTagName('title')[0]||{}).textContent;for(const id of it.getElementsByTagName('dc:identifier'))if(/ISBN/.test(id.getAttribute('xsi:type')||''))out.push([t,id.textContent.replace(/-/g,'')])}
- return out}
-(async()=>{for(const [t,a] of [['こころ','夏目漱石'],['イン・ザ・メガチャーチ','朝井リョウ'],['モナリザの裏側','一色さゆり']]){
- try{const l=await isbns(t,a);log(t+': '+JSON.stringify(l.slice(0,6)));
-  const ids=l.map(x=>x[1]).filter(x=>/^97[89]\d{10}$/.test(x)).slice(0,6);
-  if(ids.length){const j=await (await fetch('https://api.openbd.jp/v1/get?isbn='+ids.join(','))).json();log('  covers: '+JSON.stringify(j.map(x=>x&&x.summary&&[x.summary.isbn,x.summary.cover])))}}catch(e){log(t+' FAIL '+e)}}
- for(const u of ['https://ndlsearch.ndl.go.jp/thumbnail/9784101010137.jpg','https://cover.openbd.jp/9784101010137.jpg']){const im=new Image();im.onload=()=>log('img ok '+u+' '+im.naturalWidth);im.onerror=()=>log('img err '+u);im.src=u}
-})();</script>
+const i10=s=>{const b=s.slice(3,12);let t=0;for(let i=0;i<9;i++)t+=(10-i)*+b[i];const c=(11-t%11)%11;return b+(c===10?'X':c)};
+const cands=i=>['https://ndlsearch.ndl.go.jp/thumbnail/'+i+'.jpg','https://images-na.ssl-images-amazon.com/images/P/'+i10(i)+'.09.LZZZZZZZ.jpg','https://cover.openbd.jp/'+i+'.jpg'];
+for(const i of ['9784101010137','9784296121045'])for(const u of cands(i)){const im=new Image();im.onload=()=>log('ok '+im.naturalWidth+'x'+im.naturalHeight+' '+u);im.onerror=()=>log('err '+u);im.src=u}
+(async()=>{for(const t of ['こころ','モナリザの裏側']){const s=Date.now();try{const x=new DOMParser().parseFromString(await (await fetch('https://ndlsearch.ndl.go.jp/api/opensearch?mediatype=1&cnt=30&title='+encodeURIComponent(t))).text(),'text/xml');
+ const r=[];for(const it of x.getElementsByTagName('item')){const tt=(it.getElementsByTagName('title')[0]||{}).textContent;for(const id of it.getElementsByTagName('dc:identifier'))if(/ISBN/.test(id.getAttribute('xsi:type')||''))r.push(tt+'|'+id.textContent)}
+ log(t+' '+(Date.now()-s)+'ms '+r.slice(0,10).join(' ; '))}catch(e){log(t+' FAIL '+e)}}})();
+</script>
