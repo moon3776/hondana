@@ -328,7 +328,7 @@ function bookCard(b){
       <input type="text" data-place list="plist" placeholder="置き場所" value="${esc(b.place||'')}" style="width:9em">
       ${holdSel}
       ${isLim()?'':`<label class="spbtn">${b.spine?'背表紙を撮り直す':'背表紙を撮る'}<input type="file" accept="image/*" data-spine hidden></label>${b.spine?'<button data-act="unspine">背表紙を消す</button>':''}`}
-      ${isLim()?'':'<button data-act="del" class="del">削除</button>'}
+      ${canDel(b)?'<button data-act="del" class="del">削除</button>':''}
     </div></div>`}
 
 function renderCheck(){const q=$('#q').value.trim(),out=$('#checkOut');
@@ -374,7 +374,7 @@ $('#shMem').onchange=renderShelf;
 function renderWish(){const r=[...wishes].map(([id,b])=>({id,...b})).sort((a,b)=>(b.createdAt||0)-(a.createdAt||0));
   $('#wishOut').innerHTML=r.length?r.map(b=>`<div class="card" data-id="${esc(b.id)}"><div class="t">${esc(b.title)}</div><div class="au">${esc(b.author||'')}</div>
     <div class="chips"><span class="chip">🎁 ${esc(b.by||'')}が欲しい</span>${b.note?`<span class="chip own">${esc(b.note)}</span>`:''}</div>
-    <div class="acts"><button data-wact="got">買った→本棚へ</button>${isLim()?'':'<button data-wact="del" class="del">削除</button>'}</div></div>`).join(''):'<div class="empty">欲しい本はまだありません</div>'}
+    <div class="acts"><button data-wact="got">買った→本棚へ</button>${canDel({...b,wish:true})?'<button data-wact="del" class="del">削除</button>':''}</div></div>`).join(''):'<div class="empty">欲しい本はまだありません</div>'}
 
 function renderMembers(){
   $('#memList').innerHTML=members.length?members.map((n,i)=>`<div class="mem"><span>${esc(n)}</span><label><input type="checkbox" data-lim="${i}"${limited.includes(n)?' checked':''}>見る・追加だけ</label><span class="mb"><button data-rn="${i}">名前を変える</button><button data-i="${i}">削除</button></span></div>`).join(''):'<div class="empty">まだ誰もいません。最初に自分の名前を追加してください。</div>';
@@ -429,12 +429,13 @@ const bdoc=id=>db.doc('books/'+id);
 async function save(p,label){try{await p}catch(e){toast((label||'保存')+'できませんでした。もう一度試してください',true)}}
 function newId(){return 'b'+Date.now().toString(36)+Math.random().toString(36).slice(2,6)}
 const getBook=id=>books.get(id)||wishes.get(id);
+const canDel=b=>!isLim()&&!!me&&(b.wish?(!b.by||b.by===me):((b.owners||[]).length?(b.owners||[]).every(o=>o===me):true));
 
 document.addEventListener('click',e=>{
   const btn=e.target.closest('[data-act]');if(!btn||!db)return;
   const card=btn.closest('.card'),id=card.dataset.id,b=books.get(id);if(!b)return;
   const act=btn.dataset.act;
-  if(act==='del'){ if(isLim())return;if(btn.dataset.armed){save(bdoc(id).delete(),'削除');return}
+  if(act==='del'){ if(!canDel(b))return;if(btn.dataset.armed){save(bdoc(id).delete(),'削除');return}
     btn.dataset.armed=1;btn.textContent='本当に削除';setTimeout(()=>{btn.dataset.armed='';btn.textContent='削除'},3000);return}
   if(!needMe())return;
   if(act==='unspine'){if(isLim())return;save(bdoc(id).update({spine:''}));return}
@@ -464,7 +465,7 @@ $('#wAdd').onclick=async()=>{if(!needMe())return;const title=$('#wTitle').value.
   ['#wTitle','#wAuthor','#wNote'].forEach(s=>$(s).value='');toast('追加しました')};
 $('#wishOut').onclick=e=>{const b=e.target.closest('[data-wact]');if(!b||!db)return;const id=b.closest('.card').dataset.id,w=wishes.get(id);if(!w)return;
   if(b.dataset.wact==='got'){if(!needMe())return;save(bdoc(id).update({wish:false,owners:[me],by:'',note:'',boughtAt:Date.now()}))}
-  if(b.dataset.wact==='del'){if(isLim())return;if(b.dataset.armed){save(bdoc(id).delete(),'削除');return}b.dataset.armed=1;b.textContent='本当に削除';setTimeout(()=>{b.dataset.armed='';b.textContent='削除'},3000)}};
+  if(b.dataset.wact==='del'){if(!canDel({...w,wish:true}))return;if(b.dataset.armed){save(bdoc(id).delete(),'削除');return}b.dataset.armed=1;b.textContent='本当に削除';setTimeout(()=>{b.dataset.armed='';b.textContent='削除'},3000)}};
 
 /* ---- ISBN検索・バーコード ---- */
 async function lookup(isbn){isbn=isbnOf(isbn);if(isbn.length<10)return null;
