@@ -163,7 +163,7 @@ main{padding:14px;max-width:720px;margin:0 auto}
   </section>
 
   <section class="panel" id="p-family">
-    <style>.mem{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:10px 12px;background:var(--card);border:1px solid var(--line);border-radius:10px;margin-bottom:6px}.mem button{background:none;border:0;color:var(--warn);cursor:pointer}.mem label{font-size:12px;color:var(--sub);display:flex;align-items:center;gap:4px}</style>
+    <style>.mem{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:10px 12px;background:var(--card);border:1px solid var(--line);border-radius:10px;margin-bottom:6px}.mem button{background:none;border:0;color:var(--warn);cursor:pointer}.mem label{font-size:12px;color:var(--sub);display:flex;align-items:center;gap:4px}.mem{flex-wrap:wrap}.mem .mb{display:flex;gap:6px}</style>
     <div id="memList"></div>
     <div style="display:flex;gap:8px;margin-top:10px"><input type="text" id="memName" placeholder="名前（例：お母さん）" autocomplete="off"><button class="btn" id="memAdd" style="white-space:nowrap">追加</button></div>
     <p class="hint">「見る・追加だけ」にチェックした人は、本の削除と、この「家族」画面が使えなくなります（うっかり防止用で、鍵ではありません）。</p>
@@ -363,7 +363,7 @@ function renderWish(){const r=[...wishes].map(([id,b])=>({id,...b})).sort((a,b)=
     <div class="acts"><button data-wact="got">買った→本棚へ</button>${isLim()?'':'<button data-wact="del" class="del">削除</button>'}</div></div>`).join(''):'<div class="empty">欲しい本はまだありません</div>'}
 
 function renderMembers(){
-  $('#memList').innerHTML=members.length?members.map((n,i)=>`<div class="mem"><span>${esc(n)}</span><label><input type="checkbox" data-lim="${i}"${limited.includes(n)?' checked':''}>見る・追加だけ</label><button data-i="${i}">削除</button></div>`).join(''):'<div class="empty">まだ誰もいません。最初に自分の名前を追加してください。</div>';
+  $('#memList').innerHTML=members.length?members.map((n,i)=>`<div class="mem"><span>${esc(n)}</span><label><input type="checkbox" data-lim="${i}"${limited.includes(n)?' checked':''}>見る・追加だけ</label><span class="mb"><button data-rn="${i}">名前を変える</button><button data-i="${i}">削除</button></span></div>`).join(''):'<div class="empty">まだ誰もいません。最初に自分の名前を追加してください。</div>';
   const sel=$('#me');sel.innerHTML='<option value="">選択</option>'+members.map(n=>`<option${n===me?' selected':''}>${esc(n)}</option>`).join('');
   const fam=document.querySelector('nav [data-t=family]');fam.style.display=isLim()?'none':'';
   if(isLim()&&$('#p-family').classList.contains('on'))tab('check');
@@ -495,7 +495,10 @@ $('#bulkBtn').onclick=async()=>{
 /* ---- 家族 ---- */
 async function saveMembers(names,lim){await save(db.doc('meta/members').set({names,limited:(lim??limited).filter(x=>names.includes(x))}))}
 $('#memAdd').onclick=()=>{const n=$('#memName').value.trim();if(!n||members.includes(n))return;saveMembers([...members,n]);$('#memName').value='';if(!me){me=n;LS.set('fb-me',me)}};
-$('#memList').onclick=e=>{const i=e.target.dataset.i;if(i===undefined)return;if(e.target.dataset.armed){saveMembers(members.filter((_,j)=>j!==+i));return}
+$('#memList').onclick=async e=>{const rn=e.target.dataset.rn;if(rn!==undefined){const old=members[+rn];if(!old)return;const nv=(prompt('新しい名前（本や記録もそのまま引き継がれます）',old)||'').trim();if(!nv||nv===old)return;
+  try{const j=await rpc('hondana_rename',{p_pass:pass,p_old:old,p_new:nv});if(!j||!j.ok){const er=j&&j.error;toast(er==='taken'?'その名前はもう使われています':er==='bad name'?'名前は20文字までです':er==='bad pass'?'合言葉が違います':'名前を変えられませんでした',true);return}
+  if(me===old){me=nv;LS.set('fb-me',me)}await pull();toast('「'+nv+'」に変えました')}catch(_){toast('通信できませんでした。もう一度試してください',true)}return}
+  const i=e.target.dataset.i;if(i===undefined)return;if(e.target.dataset.armed){saveMembers(members.filter((_,j)=>j!==+i));return}
   e.target.dataset.armed=1;e.target.textContent='本当に削除？';setTimeout(()=>{e.target.dataset.armed='';e.target.textContent='削除'},3000)};
 $('#me').onchange=e=>{me=e.target.value;LS.set('fb-me',me);renderAll()};
 
