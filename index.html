@@ -344,7 +344,7 @@ let kindSel=localStorage.getItem('fb-kind')||'book';
 const isManga=b=>b.kind==='manga';
 const isStudy=b=>b.kind==='study';
 const kindOk=b=>kindSel==='manga'?isManga(b):kindSel==='study'?isStudy(b):!isManga(b)&&!isStudy(b);
-const RSEED=Math.random();const LW=()=>document.documentElement.clientWidth||innerWidth;
+const RSEED=Math.random();const cvW=(b,m)=>(edOf(b,m).fmt||b.fmt)==='shinsho'?'width:90%!important;aspect-ratio:.6':'width:100%!important';const LW=()=>document.documentElement.clientWidth||innerWidth;
 function serGroups(list){const cnt={};list.forEach(b=>{if(isManga(b)&&b.series)cnt[b.series]=(cnt[b.series]||0)+1});const out=[],seen={};
   list.forEach(b=>{if(isManga(b)&&b.series&&cnt[b.series]>1){if(seen[b.series])return;const g=list.filter(x=>isManga(x)&&x.series===b.series),wc=g.filter(x=>x.cover);const pool=wc.length?wc:g;const pick=pool[Math.floor(((hsh(b.series)%997)/997+RSEED)%1*pool.length)];seen[b.series]=1;out.push({ser:1,pick,rest:g.filter(x=>x!==pick)})}else out.push(b)});return out}
 function spineRow(rest,m,H){return '<div class="msp">'+rest.map(b0=>{const b=m?edOf(b0,m):b0,si=safeSpine(b.spine),h=hsh(b.title),st=Object.values(b0.status||{});const fs=st.includes('want')?'<i class="fsn"></i>':st.includes('reading')?'<i class="fsn rd"></i>':'';
@@ -465,7 +465,7 @@ function renderShelf(){const f=$('#fil').value,q=key($('#shelfQ').value);
   const who=mm||me,SH=['#1F2A5C','var(--acc)','#0E7C7B','#F2C230'];
   $('#shelfOut').innerHTML=`<div class="pshelf n${shSz}"><div class="psh"><h3>${mm?esc(mm)+'の棚':'みんなの本'}</h3><b>${r.length}冊</b></div><div class="pgrid">`+(()=>{const one=b0=>{const b=who?edOf(b0,who):b0,h=hsh(b.title),im=safeImg(b.cover),o=b.owners||[],away=b.holder&&o.length&&!o.includes(b.holder),sw=who&&(b.status||{})[who];
     const tl=tagsOf(b0,who);
-    return `<div class="pit"><div class="cvbox"><div class="wb${b.id===shSel?' sel':''}" data-id="${esc(b.id)}" style="--c:hsl(${h%360} 40% 44%);--sh:${SH[h%4]};width:${Math.round(100*fmtF(b0,who)/1.4)}%!important">${im?`<img src="${esc(im)}" loading="lazy" alt="${esc(b.title)}" onerror="this.remove()">`:''}<span class="wt">${esc(b.title)}</span></div></div>${tagsH(tl)}</div>`};const W=$('#shelfOut').clientWidth||LW()-40,col=(W-(shSz-1)*14)/shSz,H=Math.round(col*1.5*0.8);
+    return `<div class="pit"><div class="cvbox"><div class="wb${b.id===shSel?' sel':''}" data-id="${esc(b.id)}" style="--c:hsl(${h%360} 40% 44%);--sh:${SH[h%4]};${cvW(b0,who)}">${im?`<img src="${esc(im)}" loading="lazy" alt="${esc(b.title)}" onerror="this.remove()">`:''}<span class="wt">${esc(b.title)}</span></div></div>${tagsH(tl)}</div>`};const W=$('#shelfOut').clientWidth||LW()-40,col=(W-(shSz-1)*14)/shSz,H=Math.round(col*1.5);
     return serGroups(r).map(x=>x.ser?`<div class="mser">${one(x.pick).replace('class="pit"',`class="pit" style="width:${Math.round(col)}px"`)}${spineRow(x.rest,who,H)}</div>`:one(x)).join('')})()+'</div></div>';
   $('#shelfDetail').innerHTML=''}
 $('#shelfOut').onclick=e=>{const w=e.target.closest('.wb,.ms');if(!w)return;shSel=w.dataset.id;renderShelf();openBook(shSel)};
@@ -503,12 +503,12 @@ function renderRound(){
       if(vmode==='cover'){const im=safeImg(b.cover);
         const SH=['#1F2A5C','var(--acc)','#0E7C7B','#F2C230'],sm=(b.status||{})[m],away2=b.holder&&b.holder!==m;
         const tl=tagsOf(b0,m);
-        return `<div class="sp"${oid}><div class="cvbox"><div class="cv${cls}" style="background-color:${bg};--sh:${SH[h%4]};width:${Math.round(100*ff/1.4)}%!important">${im?`<img src="${esc(im)}" alt="${esc(b.title)}" onerror="this.parentNode.textContent=this.alt">`:esc(b.title)}</div></div>${tagsH(tl)}</div>`}
-      const w=20+h%9,ht=Math.round(92*ff)+h%4;
+        return `<div class="sp"${oid}><div class="cvbox"><div class="cv${cls}" style="background-color:${bg};--sh:${SH[h%4]};${cvW(b0,m)}">${im?`<img src="${esc(im)}" alt="${esc(b.title)}" onerror="this.parentNode.textContent=this.alt">`:esc(b.title)}</div></div>${tagsH(tl)}</div>`}
+      const w=20+h%9,ht=103;
       const fs=Object.values(b0.status||{}).includes('want')?`<i class="fsn" style="bottom:${ht-2}px"></i>`:'',rd=Object.values(b0.status||{}).includes('reading')?`<i class="fsn rd" style="bottom:${ht-2}px"></i>`:'';
       const si=safeSpine(b.spine);if(si)return `<div class="sp"${oid}>${fs||rd}<img class="bi${cls}" src="${si}" alt="${esc(b.title)}" style="height:${ht}px">${kb}</div>`;
       return `<div class="sp"${oid}>${fs||rd}<div class="b${cls}" style="width:${w}px;height:${ht}px;background-color:${bg}">${esc(b.title)}</div>${kb}</div>`};
-    const covH=Math.round((cw-60)/3*1.5*0.8);
+    const covH=Math.round((cw-60)/3*1.5);
     const sp=vmode==='cover'?serGroups(bs).map(x=>x.ser?`<div class="mser" style="--col:${Math.round((cw-60)/3)}px">${one(x.pick).replace('class="sp"','class="sp" style="width:var(--col)"')}${spineRow(x.rest,m,covH)}</div>`:one(x)).join(''):bs.map(one).join('');
     return `<div class="zone${i===rsel?' sel':''}" data-i="${i}" style="${cm?`left:${-cw/2}px;width:${cw}px;`:''}transform:rotateY(${-(i-(n-1)/2)*RSTEP}deg) translateZ(${-R}px)${K>1?` scale(${K.toFixed(3)})`:''}"><h4>${esc(m)}</h4><div class="in">${sp}</div></div>`}).join('');
   const m=members[rsel],mine=[...books].filter(([id,b])=>(b.owners||[]).includes(m)&&kindOk(b)).map(([id,b])=>({id,...b})).sort(byT);
