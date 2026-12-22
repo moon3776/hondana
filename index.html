@@ -790,7 +790,9 @@ if(!CFG.supabaseUrl){toast('設定が未完了です（config.js）',true)}else 
 else{rpc('hondana_has_pass').then(h=>{setting=h===false;showGate()}).catch(()=>showGate('つながりません。電波を確認してください'))}
 renderAll();
 
-if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
+if('serviceWorker' in navigator){let hadCtl=!!navigator.serviceWorker.controller,reloaded=false;
+  navigator.serviceWorker.addEventListener('controllerchange',()=>{if(hadCtl&&!reloaded){reloaded=true;location.reload()}hadCtl=true});
+  addEventListener('load',()=>navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>{const up=()=>r.update().catch(()=>{});up();document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')up()});setInterval(up,5*60*1000)}).catch(()=>{}))}
 </script>
 
 <style>
