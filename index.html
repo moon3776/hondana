@@ -273,6 +273,24 @@ button:active,.btn:active,.acts button:active{transform:translate(2px,2px)}
 #shelfDetail{margin-top:10px}
 @media (prefers-reduced-motion:reduce){#stage{transition:none!important}}
 </style>
+<div id="dimmer" onclick="closeBook()"></div>
+<aside id="drawer" aria-label="本の詳しい情報"><button id="drawerX" onclick="closeBook()" aria-label="閉じる">✕ 閉じる</button><div id="drawerIn"></div></aside>
+<style>
+#dimmer{position:fixed;inset:0;background:#0006;opacity:0;pointer-events:none;transition:opacity .25s;z-index:40}
+#dimmer.open{opacity:1;pointer-events:auto}
+#drawer{position:fixed;top:0;right:0;bottom:0;width:min(88vw,440px);background:#FBF6EA;border-left:3px solid #111;box-shadow:-6px 0 0 var(--acc);transform:translateX(105%);transition:transform .28s ease;z-index:41;overflow-y:auto;padding:max(14px,env(safe-area-inset-top)) 14px calc(20px + env(safe-area-inset-bottom))}
+#drawer.open{transform:none}
+#drawerX{display:block;margin:0 0 10px auto;background:#fff;border:2px solid #111;font-weight:700;padding:6px 12px;cursor:pointer}
+#drawer .card{margin:0}
+.rech{font-size:16px;margin:14px 0 8px;color:var(--acc)}
+.blist{display:flex;flex-direction:column;gap:6px}
+.brow{display:flex;align-items:center;gap:8px;width:100%;text-align:left;background:#fff;border:2px solid #111;padding:10px 12px;cursor:pointer;font:inherit;color:#111}
+.brow .bt{font-weight:700;flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.brow .ba{font-size:12px;color:#555;flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.brow i{font-style:normal;font-size:11px;font-weight:700;padding:1px 6px;border:2px solid #111;white-space:nowrap}
+.brow .bk{background:var(--acc);color:#fff}
+.brow .ar{font-size:20px;line-height:1;margin-left:auto}
+</style>
 <script>
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -416,7 +434,7 @@ $('#vm').onclick=()=>{vmode=vmode==='cover'?'spine':'cover';LS.set('fb-vm',vmode
   w.addEventListener('pointercancel',()=>{x0=null})})();
 
 let drawerId='';
-function renderDrawer(){const d=$('#drawer');if(!drawerId){d.classList.remove('open');$('#dimmer').classList.remove('open');return}
+function renderDrawer(){const d=$('#drawer');if(!d)return;if(!drawerId){d.classList.remove('open');$('#dimmer').classList.remove('open');return}
   const b=getBook(drawerId);if(!b){closeBook();return}
   $('#drawerIn').innerHTML=bookCard({id:drawerId,...b});d.classList.add('open');$('#dimmer').classList.add('open')}
 function openBook(id){drawerId=id;renderDrawer();$('#drawer').scrollTop=0}
@@ -607,23 +625,5 @@ renderAll();
 
 if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
 </script>
-<div id="dimmer" onclick="closeBook()"></div>
-<aside id="drawer" aria-label="本の詳しい情報"><button id="drawerX" onclick="closeBook()" aria-label="閉じる">✕ 閉じる</button><div id="drawerIn"></div></aside>
-<style>
-#dimmer{position:fixed;inset:0;background:#0006;opacity:0;pointer-events:none;transition:opacity .25s;z-index:40}
-#dimmer.open{opacity:1;pointer-events:auto}
-#drawer{position:fixed;top:0;right:0;bottom:0;width:min(88vw,440px);background:#FBF6EA;border-left:3px solid #111;box-shadow:-6px 0 0 var(--acc);transform:translateX(105%);transition:transform .28s ease;z-index:41;overflow-y:auto;padding:max(14px,env(safe-area-inset-top)) 14px calc(20px + env(safe-area-inset-bottom))}
-#drawer.open{transform:none}
-#drawerX{display:block;margin:0 0 10px auto;background:#fff;border:2px solid #111;font-weight:700;padding:6px 12px;cursor:pointer}
-#drawer .card{margin:0}
-.rech{font-size:16px;margin:14px 0 8px;color:var(--acc)}
-.blist{display:flex;flex-direction:column;gap:6px}
-.brow{display:flex;align-items:center;gap:8px;width:100%;text-align:left;background:#fff;border:2px solid #111;padding:10px 12px;cursor:pointer;font:inherit;color:#111}
-.brow .bt{font-weight:700;flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.brow .ba{font-size:12px;color:#555;flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.brow i{font-style:normal;font-size:11px;font-weight:700;padding:1px 6px;border:2px solid #111;white-space:nowrap}
-.brow .bk{background:var(--acc);color:#fff}
-.brow .ar{font-size:20px;line-height:1;margin-left:auto}
-</style>
 </body>
 </html>
