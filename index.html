@@ -98,7 +98,7 @@ main{padding:14px;max-width:720px;margin:0 auto}
       #vm{font-size:13px!important;padding:6px 12px!important}
       .sp{position:relative}.sp .kb{position:absolute;bottom:12px;left:50%;transform:translateX(-50%);writing-mode:vertical-rl;font-style:normal;font-size:10px;font-weight:800;line-height:1;padding:3px 1px;background:var(--acc);color:#fff;border:1.5px solid #111;pointer-events:none}
       #roundWrap.cvm .zone{background:#fff!important}
-      #roundWrap.cvm .zone .in{display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px 12px!important;align-content:start;padding:6px 10px 14px 6px!important;background:#fff!important;border:0!important;background-image:none!important;overflow-y:auto;height:calc(100% - 4px)}
+      #roundWrap.cvm .zone .in{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px 12px!important;align-content:start;padding:6px 10px 14px 6px!important;background:#fff!important;border:0!important;background-image:none!important;overflow-y:auto;height:calc(100% - 4px)}
       #roundWrap.cvm .sp{height:auto!important;padding:0!important;display:flex;flex-direction:column;align-items:flex-start;justify-content:flex-start;align-self:start;gap:8px;margin:0!important}
       #roundWrap.cvm .sp .cv{width:100%!important;max-width:none!important;height:auto!important;max-height:none!important;aspect-ratio:2/3;border:2.5px solid #111!important;box-shadow:5px 5px 0 var(--sh)!important;font-size:12px;opacity:1}
       #roundWrap.cvm .sp .cv.away{opacity:1}
@@ -108,9 +108,9 @@ main{padding:14px;max-width:720px;margin:0 auto}
       #roundWrap.cvm .sp .kb{writing-mode:horizontal-tb;bottom:auto;top:18px;left:2px;transform:none;padding:2px 5px;font-size:11px}
       .sp .bi{display:block;width:auto;max-width:46px;object-fit:cover;border:2px solid #111;border-bottom:0}
       .sp .bi.away{opacity:.4}.sp .bi.d{border-top:5px solid var(--acc)}
-      #roundWrap.cvm{perspective:1100px;height:530px}
-      #roundWrap.cvm #stage{height:500px}
-      #roundWrap.cvm .zone{height:500px;padding:34px 10px 10px}
+      #roundWrap.cvm{perspective:1000px;height:470px}
+      #roundWrap.cvm #stage{height:440px}
+      #roundWrap.cvm .zone{height:440px;padding:34px 10px 10px}
       #roundWrap.cvm .zone h4{font-size:17px}
     </style>
     <div id="roundWrap"><div id="stage"></div></div>
@@ -300,6 +300,7 @@ button:active,.btn:active,.acts button:active{transform:translate(2px,2px)}
 #drawerX{display:block;margin:0 0 10px auto;background:#fff;border:2px solid #111;font-weight:700;padding:6px 12px;cursor:pointer}
 #drawer .card{margin:0}
 .rech{font-size:16px;margin:14px 0 8px;color:var(--acc)}
+.cvpick{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:10px}.cvpick button{padding:0;border:2px solid #111;background:#fff;cursor:pointer;aspect-ratio:2/3;overflow:hidden}.cvpick img{width:100%;height:100%;object-fit:cover;display:block}.cvpick .hint{grid-column:1/-1;margin:4px 0}
 .blist{display:flex;flex-direction:column;gap:6px}
 .brow{display:flex;align-items:center;gap:8px;width:100%;text-align:left;background:#fff;border:2px solid #111;padding:10px 12px;cursor:pointer;font:inherit;color:#111}
 .brow .bt{font-weight:700;flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -362,9 +363,9 @@ function bookCard(b){
       ${doneIn}
       <input type="text" data-place list="plist" placeholder="置き場所" value="${esc(b.place||'')}" style="width:9em">
       ${holdSel}
-      ${isLim()?'':`<label class="spbtn">${b.spine?'背表紙を撮り直す':'背表紙を撮る'}<input type="file" accept="image/*" data-spine hidden></label>${b.spine?'<button data-act="unspine">背表紙を消す</button>':''}`}
+      ${isLim()?'':`<label class="spbtn">${b.spine?'背表紙を撮り直す':'背表紙を撮る'}<input type="file" accept="image/*" data-spine hidden></label>${b.spine?'<button data-act="unspine">背表紙を消す</button>':''}<button data-act="pickcover">表紙を選ぶ</button>`}
       ${canDel(b)?'<button data-act="del" class="del">削除</button>':''}
-    </div></div>`}
+    </div>${pickFor===b.id?`<div class="cvpick">${pickList===null?'<p class="hint">表紙を探しています…</p>':pickList.length?pickList.map((c,i)=>`<button data-act="usecover" data-i="${i}"><img src="${esc(c.u)}" alt=""></button>`).join(''):'<p class="hint">表紙が見つかりませんでした</p>'}</div>`:''}</div>`}
 
 function renderCheck(){const q=$('#q').value.trim(),out=$('#checkOut');
   if(!q){const rec=[...books].map(([id,b])=>({id,...b,t:b.boughtAt||b.createdAt||0})).filter(b=>(b.owners||[]).length).sort((a,b)=>b.t-a.t).slice(0,8);
@@ -427,7 +428,7 @@ function renderRound(){
   $('#vm').textContent=vmode==='cover'?'背表紙で見る':'表紙で見る';
   if(!n){st.innerHTML='';det.innerHTML='<div class="empty">「家族」タブで名前を追加すると、棚ができます</div>';return}
   if(rsel<0||rsel>=n){rsel=Math.max(0,members.indexOf(me))}
-  const wrap=$('#roundWrap'),cm=vmode==='cover',CG=14,cw=Math.round(Math.min(wrap.clientWidth||innerWidth,innerWidth)*0.8);wrap.classList.toggle('cvm',cm);wrap.style.setProperty('--cw',cw+'px');
+  const wrap=$('#roundWrap'),cm=vmode==='cover',CG=14,cw=Math.round(Math.min(wrap.clientWidth||innerWidth,innerWidth)*0.64);wrap.classList.toggle('cvm',cm);wrap.style.setProperty('--cw',cw+'px');
   const R=cm?Math.round((cw+CG)/(2*Math.sin(RSTEP*Math.PI/360))):RR;
   st.style.transform=`translateZ(${R}px) rotateY(${(rsel-(n-1)/2)*RSTEP}deg)`;
   st.innerHTML=members.map((m,i)=>{
@@ -477,6 +478,10 @@ document.addEventListener('click',e=>{
   if(act==='del'){ if(!canDel(b))return;if(btn.dataset.armed){save(bdoc(id).delete(),'削除');return}
     btn.dataset.armed=1;btn.textContent='本当に削除';setTimeout(()=>{btn.dataset.armed='';btn.textContent='削除'},3000);return}
   if(!needMe())return;
+  if(act==='pickcover'){if(isLim())return;if(pickFor===id){pickFor='';renderAll();return}pickFor=id;pickList=null;renderAll();
+    (async()=>{const out=[];try{const l=(await isbnList(b.title,b.author)).slice(0,12);for(const v of l){const u=await coverFor(v);if(u&&!out.some(c=>c.u===u))out.push({v,u});if(pickFor!==id||out.length>=8)break}}catch(e){}
+      if(pickFor===id){pickList=out;renderAll()}})();return}
+  if(act==='usecover'){const c=(pickList||[])[+btn.dataset.i];if(!c)return;pickFor='';pickList=null;save(bdoc(id).update({cover:c.u,isbn:c.v,coverTry:Date.now()}),'表紙');return}
   if(act==='unspine'){if(isLim())return;save(bdoc(id).update({spine:''}));return}
   if(act==='own'){const o=[...(b.owners||[])],i=o.indexOf(me);i>=0?o.splice(i,1):o.push(me);save(bdoc(id).update(i>=0?{owners:o}:{owners:o,boughtAt:Date.now()}))}
   if(act==='st'){const s={...(b.status||{})},d={...(b.doneAt||{})},v=btn.dataset.v;
@@ -507,6 +512,33 @@ $('#wishOut').onclick=e=>{const b=e.target.closest('[data-wact]');if(!b||!db)ret
   if(b.dataset.wact==='del'){if(!canDel({...w,wish:true}))return;if(b.dataset.armed){save(bdoc(id).delete(),'削除');return}b.dataset.armed=1;b.textContent='本当に削除';setTimeout(()=>{b.dataset.armed='';b.textContent='削除'},3000)}};
 
 /* ---- ISBN検索・バーコード ---- */
+/* 表紙を自動で取ってくる（ISBNがなければ国会図書館で題名から探す） */
+const i10=s=>{const b=s.slice(3,12);let t=0;for(let i=0;i<9;i++)t+=(10-i)*+b[i];const c=(11-t%11)%11;return b+(c===10?'X':c)};
+function testImg(u){return new Promise(ok=>{const im=new Image(),t=setTimeout(()=>ok(false),9000);im.onload=()=>{clearTimeout(t);ok(im.naturalWidth>20&&im.naturalHeight>20)};im.onerror=()=>{clearTimeout(t);ok(false)};im.src=u})}
+async function coverFor(isbn){if(!/^97[89]\d{10}$/.test(isbn))return '';
+  try{const j=await (await fetch('https://api.openbd.jp/v1/get?isbn='+isbn)).json();const c=j&&j[0]&&j[0].summary&&j[0].summary.cover;if(c&&/^https:/.test(c)&&await testImg(c))return c}catch(e){}
+  for(const u of['https://ndlsearch.ndl.go.jp/thumbnail/'+isbn+'.jpg','https://images-na.ssl-images-amazon.com/images/P/'+i10(isbn)+'.09.LZZZZZZZ.jpg'])if(await testImg(u))return u;
+  return ''}
+async function isbnList(title,author){const q=key(title);if(!q)return [];
+  const go=async extra=>{const r=await fetch('https://ndlsearch.ndl.go.jp/api/opensearch?cnt=40&title='+encodeURIComponent(title)+extra);
+    const x=new DOMParser().parseFromString(await r.text(),'text/xml'),hit=[];let n=0;
+    for(const it of x.getElementsByTagName('item')){n++;const t=key((it.getElementsByTagName('title')[0]||{}).textContent);
+      if(!(t===q||t.startsWith(q)||q.startsWith(t)&&t.length>1))continue;
+      const txt=it.textContent;let sc=(t===q?4:1)+(/文庫/.test(txt)?3:0)-(/コミック|漫画|まんが|マンガ|絵本|朗読|CD/.test(txt)?6:0)-n/100;
+      for(const id of it.getElementsByTagName('dc:identifier')){if(!/ISBN/.test(id.getAttribute('xsi:type')||''))continue;let v=isbnOf(id.textContent);
+        if(/^\d{9}[\dX]$/.test(v)){const b='978'+v.slice(0,9);let u=0;for(let i=0;i<12;i++)u+=+b[i]*(i%2?3:1);v=b+((10-u%10)%10)}
+        if(/^97[89]\d{10}$/.test(v)&&!hit.some(h=>h.v===v))hit.push({v,sc})}}
+    return hit.sort((a,b)=>b.sc-a.sc).map(h=>h.v)};
+  const au=String(author||'').split(/[、,／\/ ]/)[0];
+  let l=au?await go('&creator='+encodeURIComponent(au)):[];if(!l.length)l=await go('');return l}
+async function isbnFor(title,author){return (await isbnList(title,author))[0]||''}
+let coverBusy=false;
+async function autoCovers(){if(coverBusy||(typeof DEMO!=='undefined'&&DEMO)||!pass)return;coverBusy=true;let did=0;
+  try{const list=[...books,...wishes].filter(([id,b])=>!b.cover&&(!b.coverTry||Date.now()-b.coverTry>7*864e5)).slice(0,4);
+    for(const[id,b]of list){let isbn=isbnOf(b.isbn);if(!/^97[89]\d{10}$/.test(isbn))isbn=await isbnFor(b.title,b.author).catch(()=>'');
+      const c=isbn?await coverFor(isbn):'',up={coverTry:Date.now()};if(c)up.cover=c;if(isbn&&!b.isbn)up.isbn=isbn;
+      try{await api({action:'update',col:'books',id,data:up});did++}catch(e){}}
+    if(did)await pull().catch(()=>{})}finally{coverBusy=false}}
 async function lookup(isbn){isbn=isbnOf(isbn);if(isbn.length<10)return null;
   try{const r=await fetch('https://api.openbd.jp/v1/get?isbn='+isbn);const j=await r.json();const s=j&&j[0]&&j[0].summary;
     if(s&&s.title)return{title:s.title,author:String(s.author||'').replace(/[／\/](著|編著|編|訳|監修|原作|画|絵|作)/g,''),cover:s.cover||''}}catch(e){}
@@ -605,7 +637,7 @@ async function pull(){
   if(!j||!j.ok)throw new Error((j&&j.error)||'error');
   books=new Map();wishes=new Map();(j.books||[]).forEach(b=>{const{id,...d}=b;(d.wish?wishes:books).set(id,d)});
   members=j.members||[];limited=j.limited||[];if(me&&!members.includes(me))me='';
-  loaded=true;$('#status').style.display='none';renderAll()}
+  loaded=true;$('#status').style.display='none';renderAll();setTimeout(autoCovers,1200)}
 let busy=0;
 function write(op,path,data){
   const[col,id]=path.split('/');
