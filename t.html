@@ -1,9 +1,24 @@
 <!doctype html><meta charset="utf-8"><pre id="o">...</pre><script>
-const o=document.getElementById('o');const log=t=>o.textContent+=('\n'+t);
+const o=document.getElementById("o");const log=t=>o.textContent+=("\n"+t);
+function key(s){s=String(s||'').normalize('NFKC').toLowerCase();
+  s=s.replace(/[\u30a1-\u30f6]/g,c=>String.fromCharCode(c.charCodeAt(0)-0x60));
+  return s.replace(/[\s・:：!！?？\-ー~〜、。,.\/／()（）「」『』\[\]【】]/g,'')}
+const isbnOf=s=>String(s||'').replace(/[^0-9Xx]/g,'').toUpperCase();
+/* 表紙を自動で取ってくる（ISBNがなければ国会図書館で題名から探す） */
 const i10=s=>{const b=s.slice(3,12);let t=0;for(let i=0;i<9;i++)t+=(10-i)*+b[i];const c=(11-t%11)%11;return b+(c===10?'X':c)};
-const cands=i=>['https://ndlsearch.ndl.go.jp/thumbnail/'+i+'.jpg','https://images-na.ssl-images-amazon.com/images/P/'+i10(i)+'.09.LZZZZZZZ.jpg','https://cover.openbd.jp/'+i+'.jpg'];
-for(const i of ['9784101010137','9784296121045'])for(const u of cands(i)){const im=new Image();im.onload=()=>log('ok '+im.naturalWidth+'x'+im.naturalHeight+' '+u);im.onerror=()=>log('err '+u);im.src=u}
-(async()=>{for(const t of ['こころ','モナリザの裏側']){const s=Date.now();try{const x=new DOMParser().parseFromString(await (await fetch('https://ndlsearch.ndl.go.jp/api/opensearch?mediatype=1&cnt=30&title='+encodeURIComponent(t))).text(),'text/xml');
- const r=[];for(const it of x.getElementsByTagName('item')){const tt=(it.getElementsByTagName('title')[0]||{}).textContent;for(const id of it.getElementsByTagName('dc:identifier'))if(/ISBN/.test(id.getAttribute('xsi:type')||''))r.push(tt+'|'+id.textContent)}
- log(t+' '+(Date.now()-s)+'ms '+r.slice(0,10).join(' ; '))}catch(e){log(t+' FAIL '+e)}}})();
-</script>
+function testImg(u){return new Promise(ok=>{const im=new Image(),t=setTimeout(()=>ok(false),9000);im.onload=()=>{clearTimeout(t);ok(im.naturalWidth>20&&im.naturalHeight>20)};im.onerror=()=>{clearTimeout(t);ok(false)};im.src=u})}
+async function coverFor(isbn){if(!/^97[89]\d{10}$/.test(isbn))return '';
+  try{const j=await (await fetch('https://api.openbd.jp/v1/get?isbn='+isbn)).json();const c=j&&j[0]&&j[0].summary&&j[0].summary.cover;if(c&&/^https:/.test(c)&&await testImg(c))return c}catch(e){}
+  for(const u of['https://ndlsearch.ndl.go.jp/thumbnail/'+isbn+'.jpg','https://images-na.ssl-images-amazon.com/images/P/'+i10(isbn)+'.09.LZZZZZZZ.jpg'])if(await testImg(u))return u;
+  return ''}
+async function isbnFor(title,author){const q=key(title);if(!q)return '';
+  const go=async extra=>{const r=await fetch('https://ndlsearch.ndl.go.jp/api/opensearch?cnt=40&title='+encodeURIComponent(title)+extra);
+    const x=new DOMParser().parseFromString(await r.text(),'text/xml'),hit=[];
+    for(const it of x.getElementsByTagName('item')){const t=key((it.getElementsByTagName('title')[0]||{}).textContent);
+      if(!(t===q||t.startsWith(q)||q.startsWith(t)&&t.length>1))continue;
+      for(const id of it.getElementsByTagName('dc:identifier')){if(!/ISBN/.test(id.getAttribute('xsi:type')||''))continue;let v=isbnOf(id.textContent);if(/^\d{9}[\dX]$/.test(v)){const b='978'+v.slice(0,9);let t=0;for(let i=0;i<12;i++)t+=+b[i]*(i%2?3:1);v=b+((10-t%10)%10)}if(/^97[89]\d{10}$/.test(v))hit.push(v)}}
+    return hit.sort((a,b)=>b.localeCompare(a))[0]||''};
+  const au=String(author||'').split(/[、,／\/ ]/)[0];
+  return (au&&await go('&creator='+encodeURIComponent(au)))||await go('')}
+
+(async()=>{for(const [t,a] of [["こころ","夏目漱石"],["イン・ザ・メガチャーチ","朝井リョウ"],["モナリザの裏側","一色さゆり"]]){const s=Date.now();try{const i=await isbnFor(t,a);const c=i?await coverFor(i):"";log(t+" "+(Date.now()-s)+"ms "+i+" "+c)}catch(e){log(t+" FAIL "+e)}}log("done")})();</script>
