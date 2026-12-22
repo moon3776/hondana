@@ -532,7 +532,7 @@ function write(op,path,data){
 db={doc:p=>({set:d=>write('set',p,d),update:d=>write('update',p,d),delete:()=>write('delete',p)})};
 let polling=false,setting=false;
 function showGate(err){$('#gate').style.display='block';$('#gerr').textContent=err||'';
-  $('#gmsg').textContent=setting?'はじめに、家族の合言葉を決めてください（4文字以上）。家族にはこの合言葉を伝えます。':'家族の合言葉を入れてください（最初の1回だけ）';
+  $('#gmsg').textContent=setting?'はじめに、家族の合言葉を決めてください（3文字以上）。家族にはこの合言葉を伝えます。':'家族の合言葉を入れてください（最初の1回だけ）';
   $('#gbtn').textContent=setting?'この合言葉にする':'はじめる'}
 async function start(){
   try{await pull();$('#gate').style.display='none';tab(LS.get('fb-tab')||'check');
@@ -542,7 +542,7 @@ async function start(){
   catch(e){try{localStorage.removeItem('fb-pass')}catch(x){};pass='';
     showGate(e.message==='bad pass'?'合言葉が違います':'つながりません。電波を確認してください')}}
 $('#gbtn').onclick=async()=>{const v=$('#gpass').value.trim();if(!v)return;
-  if(setting){if(v.length<4){$('#gerr').textContent='4文字以上にしてください';return}
+  if(setting){if(v.length<3){$('#gerr').textContent='3文字以上にしてください';return}
     try{const j=await rpc('hondana_set_pass',{p_pass:v});
       if(!j.ok&&j.error!=='already set'){$('#gerr').textContent='決められませんでした。もう一度試してください';return}
       setting=false}catch(e){$('#gerr').textContent='つながりません。電波を確認してください';return}}
