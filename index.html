@@ -314,7 +314,7 @@ const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const ST={want:'読みたい',reading:'読んでる',done:'読了'};
 const PLACES=['実家のリビング','実家の本棚','お父さんの部屋','弟の部屋','みづきの部屋'];
-let db=null,books=new Map(),wishes=new Map(),members=[],limited=[],me='',loaded=false,pass='',curCover='',vmode='spine';
+let db=null,books=new Map(),wishes=new Map(),members=[],limited=[],me='',loaded=false,pass='',curCover='',vmode='spine',pickFor='',pickList=null;
 const LS={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
 me=LS.get('fb-me')||'';vmode=LS.get('fb-vm')||'spine';
 const isLim=()=>limited.includes(me);
