@@ -1,0 +1,8 @@
+<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>管理用</title>
+<p>データを選んでください</p><input type="file" id="f"><pre id="o"></pre>
+<script>
+document.getElementById('f').onchange=async e=>{const o=document.getElementById('o');o.textContent='送信中…';
+ try{const t=await e.target.files[0].text();const q=new URLSearchParams(location.hash.slice(1));
+  const r=await fetch(q.get('u'),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({token:q.get('t'),spines:JSON.parse(t)})});
+  o.textContent=await r.text()}catch(err){o.textContent='失敗: '+err}};
+</script>
