@@ -1,0 +1,7 @@
+<!doctype html><meta charset="utf-8"><pre id="o">...</pre><script>
+const o=document.getElementById('o');const log=t=>o.textContent+=('\n'+t);
+(async()=>{
+for(const [n,u] of [['ndl','https://ndlsearch.ndl.go.jp/api/opensearch?title='+encodeURIComponent('モナリザの裏側')+'&cnt=3'],['openbd','https://api.openbd.jp/v1/get?isbn=9784101010137'],['ol','https://openlibrary.org/search.json?title='+encodeURIComponent('こころ')+'&limit=2']]){
+ try{const r=await fetch(u);const t=await r.text();log(n+' OK '+r.status+' '+t.slice(0,300).replace(/\s+/g,' '))}catch(e){log(n+' FAIL '+e)}}
+const im=new Image();im.onload=()=>log('ndlthumb '+im.naturalWidth+'x'+im.naturalHeight);im.onerror=()=>log('ndlthumb err');im.src='https://ndlsearch.ndl.go.jp/thumbnail/9784101010137.jpg';
+})();</script>
