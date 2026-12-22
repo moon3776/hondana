@@ -300,7 +300,7 @@ button:active,.btn:active,.acts button:active{transform:translate(2px,2px)}
 #drawerX{display:block;margin:0 0 10px auto;background:#fff;border:2px solid #111;font-weight:700;padding:6px 12px;cursor:pointer}
 #drawer .card{margin:0}
 .rech{font-size:16px;margin:14px 0 8px;color:var(--acc)}
-.cvpick{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:10px}.cvpick button{padding:0;border:2px solid #111;background:#fff;cursor:pointer;aspect-ratio:2/3;overflow:hidden}.cvpick img{width:100%;height:100%;object-fit:cover;display:block}.cvpick .hint{grid-column:1/-1;margin:4px 0}
+.cvpick{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:10px}.cvpick button{padding:0;border:2px solid #111;background:#fff;cursor:pointer;aspect-ratio:2/3;overflow:hidden}.cvpick img{width:100%;height:100%;object-fit:cover;display:block}.cvpick .hint{grid-column:1/-1;margin:4px 0}.cvpick .scb{grid-column:1/-1;aspect-ratio:auto;padding:10px;font-weight:700;font-size:14px}
 .blist{display:flex;flex-direction:column;gap:6px}
 .brow{display:flex;align-items:center;gap:8px;width:100%;text-align:left;background:#fff;border:2px solid #111;padding:10px 12px;cursor:pointer;font:inherit;color:#111}
 .brow .bt{font-weight:700;flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -365,7 +365,7 @@ function bookCard(b){
       ${holdSel}
       ${isLim()?'':`<label class="spbtn">${b.spine?'背表紙を撮り直す':'背表紙を撮る'}<input type="file" accept="image/*" data-spine hidden></label>${b.spine?'<button data-act="unspine">背表紙を消す</button>':''}<button data-act="pickcover">表紙を選ぶ</button>`}
       ${canDel(b)?'<button data-act="del" class="del">削除</button>':''}
-    </div>${pickFor===b.id?`<div class="cvpick">${pickList===null?'<p class="hint">表紙を探しています…</p>':pickList.length?pickList.map((c,i)=>`<button data-act="usecover" data-i="${i}"><img src="${esc(c.u)}" alt=""></button>`).join(''):'<p class="hint">表紙が見つかりませんでした</p>'}</div>`:''}</div>`}
+    </div>${pickFor===b.id?`<div class="cvpick"><button class="scb" data-act="scancover">📷 本のバーコードで入れる（いちばん確実）</button>${pickList===null?'<p class="hint">表紙を探しています…</p>':pickList.length?pickList.map((c,i)=>`<button data-act="usecover" data-i="${i}"><img src="${esc(c.u)}" alt=""></button>`).join(''):'<p class="hint">表紙が見つかりませんでした</p>'}</div>`:''}</div>`}
 
 function renderCheck(){const q=$('#q').value.trim(),out=$('#checkOut');
   if(!q){const rec=[...books].map(([id,b])=>({id,...b,t:b.boughtAt||b.createdAt||0})).filter(b=>(b.owners||[]).length).sort((a,b)=>b.t-a.t).slice(0,8);
@@ -481,6 +481,7 @@ document.addEventListener('click',e=>{
   if(act==='pickcover'){if(isLim())return;if(pickFor===id){pickFor='';renderAll();return}pickFor=id;pickList=null;renderAll();
     (async()=>{const out=[];try{const l=(await isbnList(b.title,b.author)).slice(0,12);for(const v of l){const u=await coverFor(v);if(u&&!out.some(c=>c.u===u))out.push({v,u});if(pickFor!==id||out.length>=8)break}}catch(e){}
       if(pickFor===id){pickList=out;renderAll()}})();return}
+  if(act==='scancover'){scanFor='cover:'+id;startScan();return}
   if(act==='usecover'){const c=(pickList||[])[+btn.dataset.i];if(!c)return;pickFor='';pickList=null;save(bdoc(id).update({cover:c.u,isbn:c.v,coverTry:Date.now()}),'表紙');return}
   if(act==='unspine'){if(isLim())return;save(bdoc(id).update({spine:''}));return}
   if(act==='own'){const o=[...(b.owners||[])],i=o.indexOf(me);i>=0?o.splice(i,1):o.push(me);save(bdoc(id).update(i>=0?{owners:o}:{owners:o,boughtAt:Date.now()}))}
@@ -520,7 +521,7 @@ async function coverFor(isbn){if(!/^97[89]\d{10}$/.test(isbn))return '';
   for(const u of['https://ndlsearch.ndl.go.jp/thumbnail/'+isbn+'.jpg','https://images-na.ssl-images-amazon.com/images/P/'+i10(isbn)+'.09.LZZZZZZZ.jpg'])if(await testImg(u))return u;
   return ''}
 async function isbnList(title,author){const q=key(title);if(!q)return [];
-  const go=async extra=>{const r=await fetch('https://ndlsearch.ndl.go.jp/api/opensearch?cnt=40&title='+encodeURIComponent(title)+extra);
+  const go=async extra=>{const r=await fetch('https://ndlsearch.ndl.go.jp/api/opensearch?cnt=80&title='+encodeURIComponent(title)+extra);
     const x=new DOMParser().parseFromString(await r.text(),'text/xml'),hit=[];let n=0;
     for(const it of x.getElementsByTagName('item')){n++;const t=key((it.getElementsByTagName('title')[0]||{}).textContent);
       if(!(t===q||t.startsWith(q)||q.startsWith(t)&&t.length>1))continue;
@@ -530,7 +531,7 @@ async function isbnList(title,author){const q=key(title);if(!q)return [];
         if(/^97[89]\d{10}$/.test(v)&&!hit.some(h=>h.v===v))hit.push({v,sc})}}
     return hit.sort((a,b)=>b.sc-a.sc).map(h=>h.v)};
   const au=String(author||'').split(/[、,／\/ ]/)[0];
-  let l=au?await go('&creator='+encodeURIComponent(au)):[];if(!l.length)l=await go('');return l}
+  const l=au?await go('&creator='+encodeURIComponent(au)):[];for(const v of await go(''))if(!l.includes(v))l.push(v);return l}
 async function isbnFor(title,author){return (await isbnList(title,author))[0]||''}
 let coverBusy=false;
 async function autoCovers(){if(coverBusy||(typeof DEMO!=='undefined'&&DEMO)||!pass)return;coverBusy=true;let did=0;
@@ -560,10 +561,12 @@ async function startScan(){
   $('#scan').style.display='block';
   try{scanner=new Html5Qrcode('reader',{formatsToSupport:[Html5QrcodeSupportedFormats.EAN_13],verbose:false});
     await scanner.start({facingMode:'environment'},{fps:10,qrbox:{width:280,height:150}},async txt=>{
-      if(!/^97[89]\d{10}$/.test(txt))return;await stopScan();scanFor==='check'?checkIsbn(txt):doLookup(txt)},()=>{})}
+      if(!/^97[89]\d{10}$/.test(txt))return;await stopScan();scanFor.startsWith('cover:')?coverByScan(scanFor.slice(6),txt):scanFor==='check'?checkIsbn(txt):doLookup(txt)},()=>{})}
   catch(e){await stopScan();toast('カメラを使えません。ブラウザのカメラ許可を確認してください',true)}};
 $('#scanBtn').onclick=()=>{scanFor='add';startScan()};
 $('#qCam').onclick=()=>{scanFor='check';startScan()};
+async function coverByScan(id,isbn){toast('表紙を探しています…');const u=await coverFor(isbn);pickFor='';pickList=null;
+  if(!u){toast('この本の表紙は見つかりませんでした',true);await save(bdoc(id).update({isbn}));return}await save(bdoc(id).update({cover:u,isbn,coverTry:Date.now()}),'表紙');toast('表紙を入れました')}
 async function checkIsbn(isbn){const q=$('#q');const hit=find(isbn);if(hit.length){q.value=isbn;renderCheck();return}
   toast('調べています…');const r=await lookup(isbn);q.value=r?r.title:isbn;renderCheck();if(!r)toast('本の名前が分かりませんでした。ISBNで探しています',true)}
 (()=>{const SR=window.SpeechRecognition||window.webkitSpeechRecognition,b=$('#qMic');
