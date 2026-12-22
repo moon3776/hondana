@@ -96,6 +96,8 @@ main{padding:14px;max-width:720px;margin:0 auto}
       .rbtns{display:flex;justify-content:space-between;align-items:center;margin:6px 0 10px;gap:8px}
       .rbtns button{font-size:22px;padding:8px 22px;border:1px solid var(--line);background:var(--card);border-radius:12px;cursor:pointer}
       #vm{font-size:13px!important;padding:6px 12px!important}
+      .sp{position:relative}.sp .kb{position:absolute;bottom:12px;left:50%;transform:translateX(-50%);writing-mode:vertical-rl;font-style:normal;font-size:10px;font-weight:800;line-height:1;padding:3px 1px;background:var(--acc);color:#fff;border:1.5px solid #111;pointer-events:none}
+      #roundWrap.cvm .sp .kb{writing-mode:horizontal-tb;bottom:auto;top:18px;left:2px;transform:none;padding:2px 5px;font-size:11px}
       .sp .bi{display:block;width:auto;max-width:46px;object-fit:cover;border:2px solid #111;border-bottom:0}
       .sp .bi.away{opacity:.4}.sp .bi.d{border-top:5px solid var(--acc)}
       #roundWrap.cvm{perspective:none;height:530px}
@@ -108,7 +110,7 @@ main{padding:14px;max-width:720px;margin:0 auto}
     </style>
     <div id="roundWrap"><div id="stage"></div></div>
     <div class="rbtns"><button id="rL" aria-label="左へ">◀</button><button id="vm">表紙で見る</button><button id="rR" aria-label="右へ">▶</button></div>
-    <div class="hint" style="text-align:center;margin-top:0">横にスワイプ／タップで切り替え　赤い印＝かぶり　薄い＝貸出中</div>
+    <div class="hint" style="text-align:center;margin-top:0">横にスワイプで切り替え、本をタップで詳しく　「かぶり」＝2人以上が持っている本　薄い本＝貸出中</div>
     <div id="roundDetail"></div>
   </section>
 
@@ -414,12 +416,12 @@ function renderRound(){
   st.style.transform=cm?`translateX(${-rsel*(cw+CG)}px)`:`translateZ(${RR}px) rotateY(${(rsel-(n-1)/2)*RSTEP}deg)`;
   st.innerHTML=members.map((m,i)=>{
     const bs=[...books].filter(([id,b])=>(b.owners||[]).includes(m)).map(([id,b])=>({id,...b})).sort((x,y)=>x.title.localeCompare(y.title,'ja'));
-    const sp=bs.map(b=>{const oid=` data-open="${esc(b.id)}"`,h=hsh(b.title),away=b.holder&&b.holder!==m,cls=((b.owners||[]).length>=2?' d':'')+(away?' away':''),bg=`hsl(${h%360} 44% ${40+(h>>5)%12}%)`;
+    const sp=bs.map(b=>{const kb=(b.owners||[]).length>=2?'<i class="kb">かぶり</i>':'',oid=` data-open="${esc(b.id)}"`,h=hsh(b.title),away=b.holder&&b.holder!==m,cls=((b.owners||[]).length>=2?' d':'')+(away?' away':''),bg=`hsl(${h%360} 44% ${40+(h>>5)%12}%)`;
       if(vmode==='cover'){const im=safeImg(b.cover);
-        return `<div class="sp"${oid}><div class="cv${cls}" style="background-color:${bg}">${im?`<img src="${esc(im)}" loading="lazy" alt="${esc(b.title)}" onerror="this.parentNode.textContent=this.alt">`:esc(b.title)}</div></div>`}
+        return `<div class="sp"${oid}><div class="cv${cls}" style="background-color:${bg}">${im?`<img src="${esc(im)}" loading="lazy" alt="${esc(b.title)}" onerror="this.parentNode.textContent=this.alt">`:esc(b.title)}</div>${kb}</div>`}
       const w=20+h%9,ht=96+(h>>3)%26;
-      const si=safeSpine(b.spine);if(si)return `<div class="sp"${oid}><img class="bi${cls}" src="${si}" alt="${esc(b.title)}" style="height:${ht}px"></div>`;
-      return `<div class="sp"${oid}><div class="b${cls}" style="width:${w}px;height:${ht}px;background-color:${bg}">${esc(b.title)}</div></div>`}).join('');
+      const si=safeSpine(b.spine);if(si)return `<div class="sp"${oid}><img class="bi${cls}" src="${si}" alt="${esc(b.title)}" style="height:${ht}px">${kb}</div>`;
+      return `<div class="sp"${oid}><div class="b${cls}" style="width:${w}px;height:${ht}px;background-color:${bg}">${esc(b.title)}</div>${kb}</div>`}).join('');
     return `<div class="zone${i===rsel?' sel':''}" data-i="${i}" style="${cm?`left:${i*(cw+CG)-cw/2}px;width:${cw}px;transform:none`:`transform:rotateY(${-(i-(n-1)/2)*RSTEP}deg) translateZ(${-RR}px)`}"><h4>${esc(m)}</h4><div class="in">${sp}</div></div>`}).join('');
   const m=members[rsel],mine=[...books].filter(([id,b])=>(b.owners||[]).includes(m)).map(([id,b])=>({id,...b})).sort((x,y)=>x.title.localeCompare(y.title,'ja'));
   det.innerHTML=`<h3 style="font-size:16px;margin:4px 0 8px;color:var(--acc)">${esc(m)}の本</h3>`+(mine.length?'<div class="blist">'+mine.map(b=>{const o=b.owners||[],st=(b.status||{})[me];return `<button class="brow" data-open="${esc(b.id)}"><span class="bt">${esc(b.title)}</span><span class="ba">${esc(b.author||'')}</span>${o.length>=2?'<i class="bk">かぶり</i>':''}${st?`<i class="bs">${ST[st]||''}</i>`:''}<span class="ar">›</span></button>`}).join('')+'</div>':'<div class="empty">まだ本がありません</div>')}
