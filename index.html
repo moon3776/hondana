@@ -383,7 +383,13 @@ function findIn(map,q){const k=key(q),d=isbnOf(q);if(!k)return[];
   return [...map].filter(([id,b])=>{const tk=key(b.title);
     return tk.includes(k)||key(b.author).includes(k)||(tk.length>=3&&k.includes(tk))||(d.length>=10&&b.isbn===d)}).map(([id,b])=>({id,...b}))
     .sort((a,b)=>a.title.localeCompare(b.title,'ja'))}
-const find=q=>findIn(books,q);
+const FILL=['をさがしています','をさがしている','をさがしてる','さがしています','さがしている','さがしてる','さがしてい','さがして','探しています','探している','探してる','探してい','探して','をよみたい','よみたい','読みたい','もっていますか','もっている','もってますか','もってる','もって','持っていますか','持っている','持ってますか','持ってる','持って','ありますか','ありませんか','ください','ほしいんだけど','ほしい','欲しい','なにか','何か','だれか','誰か','っていう','という','みたいな','について','かいた','書いた','しりーず','シリーズ','ですか','でしたっけ','だっけ','けど','かな','です','ます','いる','ある','ほん','本'].map(key).sort((x,y)=>y.length-x.length);
+function lcs(a,b){let best='';const m=a.length,n=b.length;let prev=new Array(n+1).fill(0);for(let i=1;i<=m;i++){const cur=new Array(n+1).fill(0);for(let j=1;j<=n;j++)if(a[i-1]===b[j-1]){cur[j]=prev[j-1]+1;if(cur[j]>best.length)best=a.slice(i-cur[j],i)}prev=cur}return best}
+const allHira=t=>/^[\u3041-\u309f]+$/.test(t);
+function findIn2(map,q){const r=findIn(map,q);if(r.length)return r;let k=key(q);if(k.length<4)return r;
+  FILL.forEach(f=>{k=k.split(f).join('|')});const tk=[...new Set(k.split('|').filter(t=>t.length>=2))];if(!tk.length)return r;
+  const res=[...map].map(([id,b])=>{const h=key(b.title)+'|'+key(b.author)+'|'+key(b.series);let sc=0;tk.forEach(t=>{const c=lcs(t,h);if(c.length>=(allHira(c)?3:2))sc+=c.length});return {id,...b,_sc:sc}}).filter(b=>b._sc>=2).sort((x,y)=>y._sc-x._sc||byT(x,y));const o=res.slice(0,12);o.fuzzy=tk;return o}
+const find=q=>findIn2(books,q);
 function exact(title,isbn){const k=key(title),d=isbnOf(isbn);
   return [...books].filter(([id,b])=>(k&&key(b.title)===k)||(d.length>=10&&b.isbn===d)).map(([id,b])=>({id,...b}))}
 
@@ -420,9 +426,10 @@ function renderCheck(){const q=$('#q').value.trim(),out=$('#checkOut');
     if(monthMode){const mine=[...books].map(([id,b])=>({id,...b})).filter(b=>(b.owners||[]).length&&(!me||(b.owners||[]).includes(me))).sort((a,b)=>(b.createdAt||0)-(a.createdAt||0));
       out.innerHTML=head+'<p class="hint">本ごとに、買った時期を押してください。</p><div class="mlist">'+mine.map(b=>`<div class="mrow"><div class="mt">${esc(b.title)}</div>${monthChips(b)}</div>`).join('')+'</div>';return}
     out.innerHTML=head+(rec.length?'<div class="blist">'+rec.map(b=>`<button class="brow" data-open="${esc(b.id)}"><span class="bt">${esc(b.title)}</span><span class="ba">${esc((b.owners||[]).join('・'))}</span>${b.boughtAt>0?`<i class="bs">${new Date(b.t).getMonth()+1}月</i>`:''}<span class="ar">›</span></button>`).join('')+'</div>':'<p class="hint">まだありません</p>');return}
-  const r=find(q),w=findIn(wishes,q);
+  const r=find(q),w=findIn2(wishes,q);
   const wishHtml=w.length?`<div class="res ng" style="background:var(--acc-bg);color:var(--acc)">🎁 欲しい本リストに入っています</div>`+w.map(x=>`<div class="card"><div class="t">${esc(x.title)}</div><div class="au">${esc(x.author||'')}　${esc(x.by||'')}が欲しい${x.note?' ・ '+esc(x.note):''}</div></div>`).join(''):'';
   if(!r.length){out.innerHTML=`<div class="verdict ok"><div class="vt">誰も持ってない！<small>買ってOK</small></div><button class="vb" id="goAdd">登録する</button></div>`+wishHtml;return}
+  if(r.fuzzy){out.innerHTML=`<div class="res" style="font-weight:800">🔎 文章から近い本を探しました（${r.length}冊）</div>`+wishHtml+'<div class="poplist">'+r.map(bookCard).join('')+'</div>';return}
   const owned=r.filter(b=>(b.owners||[]).length);
   const vs=owned.slice(0,3).map(b=>{const o=[...new Set(b.owners||[])],who=o.includes(me)?(o.length>1?'自分も'+o.filter(n=>n!==me).join('・')+'も':'自分'):o.join('・');const cv=safeImg(edOf(b,o[0]).cover);
     return `<div class="verdict ng">${cv?`<img class="vc" src="${esc(cv)}" alt="" onerror="this.remove()">`:''}<div class="vt">${esc(who)}が持ってる！<small>${esc(b.title)}</small></div><button class="vb" data-nobuy="1">買わない</button></div>`}).join('');
