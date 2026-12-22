@@ -656,9 +656,9 @@ async function start(){
     if(!polling){polling=true;
       setInterval(()=>{if(!busy&&!document.hidden)pull().catch(()=>{})},20000);
       document.addEventListener('visibilitychange',()=>{if(!document.hidden&&!busy)pull().catch(()=>{})})}}
-  catch(e){if(!DEMO)try{localStorage.removeItem('fb-pass')}catch(x){};pass='';
+  catch(e){if(e.message!=='bad pass'&&e.message!=='net'&&loaded){console.error(e);return}if(e.message==='bad pass'&&!DEMO){try{localStorage.removeItem('fb-pass')}catch(x){};pass=''}
     showGate(e.message==='bad pass'?'合言葉が違います':'つながりません。電波を確認してください')}}
-$('#gbtn').onclick=async()=>{const v=$('#gpass').value.trim();if(!v)return;
+$('#gbtn').onclick=async()=>{const v=$('#gpass').value.trim()||(!setting&&pass)||'';if(!v)return;
   if(setting){if(v.length<3){$('#gerr').textContent='3文字以上にしてください';return}
     try{const j=await rpc('hondana_set_pass',{p_pass:v});
       if(!j.ok&&j.error!=='already set'){$('#gerr').textContent='決められませんでした。もう一度試してください';return}
