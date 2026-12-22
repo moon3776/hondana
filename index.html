@@ -108,7 +108,7 @@ main{padding:14px;max-width:720px;margin:0 auto}
       #roundWrap.cvm .sp .kb{writing-mode:horizontal-tb;bottom:auto;top:18px;left:2px;transform:none;padding:2px 5px;font-size:11px}
       .sp .bi{display:block;width:auto;max-width:46px;object-fit:cover;border:2px solid #111;border-bottom:0}
       .sp .bi.away{opacity:.4}.sp .bi.d{border-top:5px solid var(--acc)}
-      #roundWrap.cvm{perspective:none;height:530px}
+      #roundWrap.cvm{perspective:1100px;height:530px}
       #roundWrap.cvm #stage{height:500px}
       #roundWrap.cvm .zone{height:500px;padding:34px 10px 10px}
       #roundWrap.cvm .zone h4{font-size:17px}
@@ -418,7 +418,8 @@ function renderRound(){
   if(!n){st.innerHTML='';det.innerHTML='<div class="empty">「家族」タブで名前を追加すると、棚ができます</div>';return}
   if(rsel<0||rsel>=n){rsel=Math.max(0,members.indexOf(me))}
   const wrap=$('#roundWrap'),cm=vmode==='cover',CG=14,cw=Math.round(Math.min(wrap.clientWidth||innerWidth,innerWidth)*0.8);wrap.classList.toggle('cvm',cm);wrap.style.setProperty('--cw',cw+'px');
-  st.style.transform=cm?`translateX(${-rsel*(cw+CG)}px)`:`translateZ(${RR}px) rotateY(${(rsel-(n-1)/2)*RSTEP}deg)`;
+  const R=cm?Math.round((cw+CG)/(2*Math.sin(RSTEP*Math.PI/360))):RR;
+  st.style.transform=`translateZ(${R}px) rotateY(${(rsel-(n-1)/2)*RSTEP}deg)`;
   st.innerHTML=members.map((m,i)=>{
     const bs=[...books].filter(([id,b])=>(b.owners||[]).includes(m)).map(([id,b])=>({id,...b})).sort((x,y)=>x.title.localeCompare(y.title,'ja'));
     const sp=bs.map(b=>{const kb=(b.owners||[]).length>=2?'<i class="kb">かぶり</i>':'',oid=` data-open="${esc(b.id)}"`,h=hsh(b.title),away=b.holder&&b.holder!==m,cls=((b.owners||[]).length>=2?' d':'')+(away?' away':''),bg=`hsl(${h%360} 44% ${40+(h>>5)%12}%)`;
@@ -429,7 +430,7 @@ function renderRound(){
       const w=20+h%9,ht=96+(h>>3)%26;
       const si=safeSpine(b.spine);if(si)return `<div class="sp"${oid}><img class="bi${cls}" src="${si}" alt="${esc(b.title)}" style="height:${ht}px">${kb}</div>`;
       return `<div class="sp"${oid}><div class="b${cls}" style="width:${w}px;height:${ht}px;background-color:${bg}">${esc(b.title)}</div>${kb}</div>`}).join('');
-    return `<div class="zone${i===rsel?' sel':''}" data-i="${i}" style="${cm?`left:${i*(cw+CG)-cw/2}px;width:${cw}px;transform:none`:`transform:rotateY(${-(i-(n-1)/2)*RSTEP}deg) translateZ(${-RR}px)`}"><h4>${esc(m)}</h4><div class="in">${sp}</div></div>`}).join('');
+    return `<div class="zone${i===rsel?' sel':''}" data-i="${i}" style="${cm?`left:${-cw/2}px;width:${cw}px;`:''}transform:rotateY(${-(i-(n-1)/2)*RSTEP}deg) translateZ(${-R}px)"><h4>${esc(m)}</h4><div class="in">${sp}</div></div>`}).join('');
   const m=members[rsel],mine=[...books].filter(([id,b])=>(b.owners||[]).includes(m)).map(([id,b])=>({id,...b})).sort((x,y)=>x.title.localeCompare(y.title,'ja'));
   det.innerHTML=`<h3 style="font-size:16px;margin:4px 0 8px;color:var(--acc)">${esc(m)}の本</h3>`+(mine.length?'<div class="blist">'+mine.map(b=>{const o=b.owners||[],st=(b.status||{})[me];return `<button class="brow" data-open="${esc(b.id)}"><span class="bt">${esc(b.title)}</span><span class="ba">${esc(b.author||'')}</span>${o.length>=2?'<i class="bk">かぶり</i>':''}${st?`<i class="bs">${ST[st]||''}</i>`:''}<span class="ar">›</span></button>`}).join('')+'</div>':'<div class="empty">まだ本がありません</div>')}
 addEventListener('resize',()=>{clearTimeout(rgo.t);rgo.t=setTimeout(renderRound,150)});
