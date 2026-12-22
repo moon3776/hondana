@@ -278,6 +278,16 @@ button:active,.btn:active,.acts button:active{transform:translate(2px,2px)}
 .n5 .wt{font-size:8px}.n3 .wt{font-size:13px}
 .wb .wd{position:absolute;left:0;top:0;color:#fff;font-size:9px;font-style:normal;padding:1px 5px;font-weight:800}
 #shelfDetail{margin-top:10px}
+.pshelf{background:#fff;border:3px solid #111;box-shadow:6px 6px 0 #111;padding:16px 14px 20px;margin:10px 4px 14px 0}
+.psh{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:14px}
+.psh h3{margin:0;font-family:'Dela Gothic One',sans-serif;font-size:20px;color:#111}
+.psh b{font-family:'Dela Gothic One',sans-serif;font-size:17px}
+.pgrid{display:grid;gap:18px 14px;align-items:start}
+.n3 .pgrid{grid-template-columns:repeat(3,minmax(0,1fr))}.n4 .pgrid{grid-template-columns:repeat(4,minmax(0,1fr))}.n5 .pgrid{grid-template-columns:repeat(5,minmax(0,1fr));gap:14px 10px}
+.pit{display:flex;flex-direction:column;align-items:flex-start;gap:9px;min-width:0}
+.pshelf .wb{width:100%;margin:0;border:2.5px solid #111!important;box-shadow:5px 5px 0 var(--sh)!important}
+.pshelf .wb.away{opacity:1}
+.n5 .tg{font-size:9px;padding:1px 4px}
 @media (prefers-reduced-motion:reduce){#stage{transition:none!important}}
 </style>
 <div id="dimmer" onclick="closeBook()"></div>
@@ -375,9 +385,9 @@ function renderNow(){const out=$('#nowOut');
       +(dn.length?`<div class="au" style="margin:6px 0">最近読んだ本：${dn.slice(0,5).map(b=>esc(b.title)+(b.d?'（'+md(b.d)+'）':'')).join('、')}</div>`:'')}).join('')+'</div>'}
 
 let shSel='',shSz=+(LS.get('fb-sz')||4);
-function renderShelf(){const f=$('#fil').value,q=key($('#shelfQ').value),mm=$('#shMem').value;
-  const sm=$('#shMem');if(sm.options.length!==members.length+1){const cur=sm.value;sm.innerHTML='<option value="">みんなの本</option>'+members.map(n=>`<option>${esc(n)}</option>`).join('');sm.value=members.includes(cur)?cur:''}
-  document.querySelectorAll('#szSeg button').forEach(x=>x.classList.toggle('on',+x.dataset.sz===shSz));
+function renderShelf(){const f=$('#fil').value,q=key($('#shelfQ').value);
+  const sm=$('#shMem');if(sm.options.length!==members.length+1){const cur=sm.value;sm.innerHTML='<option value="">みんなの本</option>'+members.map(n=>`<option>${esc(n)}</option>`).join('');sm.value=members.includes(cur)?cur:(members.includes(me)?me:'')}
+  const mm=sm.value;document.querySelectorAll('#szSeg button').forEach(x=>x.classList.toggle('on',+x.dataset.sz===shSz));
   let r=[...books].map(([id,b])=>({id,...b})).filter(b=>{
     if(q&&!key(b.title).includes(q)&&!key(b.author).includes(q))return false;
     const o=b.owners||[],s=b.status||{};
@@ -385,12 +395,12 @@ function renderShelf(){const f=$('#fil').value,q=key($('#shelfQ').value),mm=$('#
     if(f==='dup')return o.length>=2;
     if(f==='unread')return !Object.values(s).some(v=>v==='reading'||v==='done');
     if(f==='mine')return o.includes(me);return true}).sort((a,b)=>a.title.localeCompare(b.title,'ja'));
-  $('#shelfCount').textContent=`${r.length}冊（全${books.size}冊）`;
+  $('#shelfCount').textContent='';
   if(!r.length){$('#shelfOut').innerHTML='<div class="empty">該当する本がありません</div>';$('#shelfDetail').innerHTML='';return}
-  const rows=[];for(let i=0;i<r.length;i+=shSz)rows.push(r.slice(i,i+shSz));
-  while(rows.length<3)rows.push([]);
-  $('#shelfOut').innerHTML=`<div class="wshelf n${shSz}">`+rows.map(row=>`<div class="wrow">${row.map(b=>{const h=hsh(b.title),im=safeImg(b.cover),dup=(b.owners||[]).length>=2,away=b.holder&&(b.owners||[]).length&&!(b.owners||[]).includes(b.holder);
-    return `<div class="wb${b.id===shSel?' sel':''}${away?' away':''}" data-id="${esc(b.id)}" style="--c:hsl(${h%360} 40% 44%)">${im?`<img src="${esc(im)}" loading="lazy" alt="${esc(b.title)}" onerror="this.remove()">`:''}<span class="wt">${esc(b.title)}</span>${dup?'<i class="wd">かぶり</i>':''}</div>`}).join('')}</div>`).join('')+'</div>';
+  const who=mm||me,SH=['#1F2A5C','var(--acc)','#0E7C7B','#F2C230'];
+  $('#shelfOut').innerHTML=`<div class="pshelf n${shSz}"><div class="psh"><h3>${mm?esc(mm)+'の棚':'みんなの本'}</h3><b>${r.length}冊</b></div><div class="pgrid">`+r.map(b=>{const h=hsh(b.title),im=safeImg(b.cover),o=b.owners||[],away=b.holder&&o.length&&!o.includes(b.holder),sw=who&&(b.status||{})[who];
+    const tg=away?[`${b.holder}の所`,'']:o.length>=2?['かぶり','t-dup']:sw==='reading'?['読書中','t-rd']:sw==='want'?['読みたい','']:sw==='done'?['読了','']:null;
+    return `<div class="pit"><div class="wb${b.id===shSel?' sel':''}" data-id="${esc(b.id)}" style="--c:hsl(${h%360} 40% 44%);--sh:${SH[h%4]}">${im?`<img src="${esc(im)}" loading="lazy" alt="${esc(b.title)}" onerror="this.remove()">`:''}<span class="wt">${esc(b.title)}</span></div>${tg?`<i class="tg ${tg[1]}">${esc(tg[0])}</i>`:''}</div>`}).join('')+'</div></div>';
   $('#shelfDetail').innerHTML=''}
 $('#shelfOut').onclick=e=>{const w=e.target.closest('.wb');if(!w)return;shSel=w.dataset.id;renderShelf();openBook(shSel)};
 $('#szSeg').onclick=e=>{const z=+e.target.dataset.sz;if(!z)return;shSz=z;LS.set('fb-sz',String(z));renderShelf()};
