@@ -155,7 +155,7 @@ main{padding:14px;max-width:720px;margin:0 auto}
       <div id="szSeg" class="seg"><button data-sz="1">背表紙</button><button data-sz="3">大</button><button data-sz="4">中</button><button data-sz="5">ぎっしり</button><button data-sz="10">小さく</button></div>
       <select id="shMem"></select><div class="ktog sm shk"><button data-kind="book">本</button><button data-kind="manga">漫画</button><button data-kind="study">参考書</button></div>
     </div>
-    <div id="shWho" class="shwho"></div><div id="shelfCount" class="hint"></div>
+    <div id="shWho" class="shwho"></div><details id="pieBox" class="piebox"><summary>📊 グラフで見る</summary><div id="pieSeg" class="shsort"></div><div id="pieOut"></div></details><div id="shelfCount" class="hint"></div>
     <div id="shelfOut"></div>
     <div id="shelfDetail"></div>
   </section>
@@ -350,8 +350,8 @@ const RSEED=Math.random();const WIDE=()=>LW()>=900;
 const SZMIN={3:220,4:160,5:110,10:56};
 function shCols(W){if(!WIDE())return shSz;const m=SZMIN[shSz]||160;return Math.max(1,Math.floor((W+14)/(m+14)))}
 function fixSpH(root){if(!root)return;root.querySelectorAll('.mser').forEach(m=>{const c=m.querySelector('.cvbox');if(!c)return;const h=c.offsetHeight;if(h>20)m.querySelectorAll('.msp img,.msp .nsp').forEach(i=>i.style.height=h+'px')})}
-function shCol(){const W=($('#shelfOut').clientWidth||LW()-40)-56,c=shCols(W);return (W-(c-1)*14)/c}const RSORTS=[['title','題名順'],['author','作者順'],['new','登録が新しい順']];let rSort=localStorage.getItem('fb-rsort')||'title';
-const rSortFn=()=>rSort==='author'?((x,y)=>(x.author||'').localeCompare(y.author||'','ja')||byT(x,y)):rSort==='new'?((x,y)=>(y.createdAt||0)-(x.createdAt||0)||byT(x,y)):byT;
+function shCol(){const W=($('#shelfOut').clientWidth||LW()-40)-56,c=shCols(W);return (W-(c-1)*14)/c}const RSORTS=[['title','題名順'],['fmt','大きさ順'],['author','作者順'],['new','登録が新しい順']];const FMTO={oban:0,tanko:1,bunko:2,shinsho:3};let rSort=localStorage.getItem('fb-rsort')||'title';
+const rSortFn=()=>rSort==='fmt'?((x,y)=>((FMTO[x.fmt]??1)-(FMTO[y.fmt]??1))||byT(x,y)):rSort==='author'?((x,y)=>(x.author||'').localeCompare(y.author||'','ja')||byT(x,y)):rSort==='new'?((x,y)=>(y.createdAt||0)-(x.createdAt||0)||byT(x,y)):byT;
 document.addEventListener('click',e=>{const b=e.target.closest('[data-rsort]');if(!b)return;rSort=b.dataset.rsort;localStorage.setItem('fb-rsort',rSort);renderRound();renderShelf()});const cvW=(b,m)=>(edOf(b,m).fmt||b.fmt)==='shinsho'?'width:90%!important;aspect-ratio:.6':'width:100%!important';const LW=()=>document.documentElement.clientWidth||innerWidth;
 function serGroups(list){const cnt={};list.forEach(b=>{if(isManga(b)&&b.series)cnt[b.series]=(cnt[b.series]||0)+1});const out=[],seen={};
   list.forEach(b=>{if(isManga(b)&&b.series&&cnt[b.series]>1){if(seen[b.series])return;const g=list.filter(x=>isManga(x)&&x.series===b.series),wc=g.filter(x=>x.cover);const pool=wc.length?wc:g;const pick=pool[Math.floor(((hsh(b.series)%997)/997+RSEED)%1*pool.length)];seen[b.series]=1;out.push({ser:1,pick,rest:g.filter(x=>x!==pick)})}else out.push(b)});return out}
@@ -459,6 +459,15 @@ function renderNow(){const out=$('#nowOut');
       +(dn.length?`<div class="au" style="margin:6px 0">最近読んだ本：${dn.slice(0,5).map(b=>esc(b.title)+(b.d?'（'+md(b.d)+'）':'')).join('、')}</div>`:'')}).join('')+'</div>'}
 
 let shSel='',shSz=+(LS.get('fb-sz')||4);
+let pieBy=LS.get('fb-pie')||'kind';const PIEBY=[['kind','種類'],['owner','持ち主'],['read','読んだ'],['place','置き場所'],['fmt','大きさ']];
+function renderPie(r,mm){const seg=$('#pieSeg');if(!seg)return;seg.innerHTML=PIEBY.map(([k,v])=>`<button data-pie="${k}" class="${pieBy===k?'on':''}">${v}</button>`).join('');
+  const all=[...books].map(([id,b])=>({id,...b})).filter(b=>!mm||(b.owners||[]).includes(mm)),c={};
+  const FN={oban:'大判',tanko:'単行本',bunko:'文庫',shinsho:'新書'};
+  all.forEach(b=>{let ks;if(pieBy==='kind')ks=[isStudy(b)?'参考書':isManga(b)?'漫画':'本'];else if(pieBy==='owner')ks=(b.owners||[]).length?b.owners:['だれも持っていない'];else if(pieBy==='read'){const who=mm||me,st=(b.status||{})[who];ks=[st==='done'?'読んだ':st==='reading'?'読書中':st==='want'?'読みたい':'まだ']}else if(pieBy==='place')ks=[b.place||'未設定'];else ks=[FN[b.fmt]||'単行本'];ks.forEach(k=>c[k]=(c[k]||0)+1)});
+  const ent=Object.entries(c).sort((a,b)=>b[1]-a[1]),tot=ent.reduce((t,e)=>t+e[1],0)||1,COL=['#A8285A','#1F2A5C','#0E7C7B','#F2C230','#E07A3F','#6B4FA0','#7A8B3C','#999'];
+  let acc=0;const g=ent.map(([k,n],i)=>{const a=acc/tot*360;acc+=n;return `${COL[i%COL.length]} ${a}deg ${acc/tot*360}deg`}).join(',');
+  $('#pieOut').innerHTML=`<div class="pie"><div class="pc" style="background:conic-gradient(${g})"></div><ul>${ent.map(([k,n],i)=>`<li><i style="background:${COL[i%COL.length]}"></i>${esc(k)}<b>${n}冊</b><span>${Math.round(n/tot*100)}%</span></li>`).join('')}</ul></div>${pieBy==='read'?`<p class="hint">${esc(mm||me||'')}の読書の状態です</p>`:''}`}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-pie]');if(!b)return;pieBy=b.dataset.pie;LS.set('fb-pie',pieBy);renderShelf()});
 function renderShelf(){const f=$('#fil').value,q=key($('#shelfQ').value);
   const sm=$('#shMem');if(sm.options.length!==members.length+1){const cur=sm.value;sm.innerHTML='<option value="">みんなの本</option>'+members.map(n=>`<option>${esc(n)}</option>`).join('');sm.value=members.includes(cur)?cur:(members.includes(me)?me:'')}
   const mm=sm.value;$('#shWho').innerHTML='<span class="hint">だれの棚を見る？</span>'+[['','みんな'],...members.map(n=>[n,n])].map(([v,l])=>`<button data-shm="${esc(v)}" class="${mm===v?'on':''}">${esc(l)}</button>`).join('');document.querySelectorAll('#szSeg button').forEach(x=>x.classList.toggle('on',+x.dataset.sz===shSz));
@@ -470,7 +479,7 @@ function renderShelf(){const f=$('#fil').value,q=key($('#shelfQ').value);
     if(f==='dup')return o.length>=2;
     if(f==='unread')return !Object.values(s).some(v=>v==='reading'||v==='done');
     if(f==='mine')return o.includes(me);return true}).sort(rSortFn());r=groupSer(r);
-  $('#shelfCount').textContent='';
+  renderPie(r,mm);$('#shelfCount').textContent='';
   if(!r.length){$('#shelfOut').innerHTML='<div class="empty">該当する本がありません</div>';$('#shelfDetail').innerHTML='';return}
   const who=mm||me,SH=['#1F2A5C','var(--acc)','#0E7C7B','#F2C230'];
   $('#shelfOut').innerHTML=`<div class="pshelf n${shSz}"><div class="psh"><h3>${mm?esc(mm)+'の棚':'みんなの本'}</h3><b>${r.length}冊</b></div><div class="rsort shsort">${RSORTS.map(([k,v])=>`<button data-rsort="${k}" class="${rSort===k?'on':''}">${v}</button>`).join('')}</div><div class="pgrid${shSz===1?' spv':kindSel==='manga'?' mflow':''}" style="--col:${Math.round(shCol())}px;${WIDE()?`grid-template-columns:repeat(${shCols(($('#shelfOut').clientWidth||LW()-40)-56)},minmax(0,1fr))`:''}">`+(()=>{const one=b0=>{const b=who?edOf(b0,who):b0,h=hsh(b.title),im=safeImg(b.cover),o=b.owners||[],away=b.holder&&o.length&&!o.includes(b.holder),sw=who&&(b.status||{})[who];
@@ -926,6 +935,15 @@ main,section.panel{max-width:100vw;overflow-x:hidden;overflow-x:clip}
 .pgrid.spv .shs img{height:120px;display:block;border:1.5px solid #111;border-bottom:0}
 .pgrid.spv .shs .nsp{height:120px;display:block;background:var(--c);border:1.5px solid #111;border-bottom:0;writing-mode:vertical-rl;font-size:12px;color:#fff;overflow:hidden;font-weight:700;padding:4px 0}
 .pgrid.spv .shs.sel{outline:3px solid var(--acc);outline-offset:1px}
+
+.piebox{margin:4px 0 12px;border:2.5px solid #111;background:#fff;padding:8px 10px;box-shadow:4px 4px 0 #111}
+.piebox summary{font-weight:900;font-size:16px;cursor:pointer}
+.pie{display:flex;align-items:center;gap:16px;flex-wrap:wrap;margin-top:6px}
+.pie .pc{width:150px;height:150px;border-radius:50%;border:2.5px solid #111;flex:none}
+.pie ul{list-style:none;margin:0;padding:0;flex:1;min-width:150px}
+.pie li{display:flex;align-items:center;gap:6px;font-size:15px;font-weight:700;padding:3px 0}
+.pie li i{width:14px;height:14px;border:2px solid #111;flex:none}
+.pie li b{margin-left:auto}.pie li span{width:3em;text-align:right;color:#555;font-size:13px}
 </style>
 </body>
 </html>
