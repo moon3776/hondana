@@ -485,7 +485,7 @@ function renderPie(r,mm){const seg=$('#pieSeg');if(!seg)return;const PB=PIEBY.fi
     const yc={};let unk=0;all.forEach(b=>{const y=yr(b);if(!y){unk++;return}yc[y]=(yc[y]||0)+1});const ys=Object.keys(yc).map(Number).sort((a,b)=>a-b);const mx=Math.max(1,...Object.values(yc));
     const byDec=ys.length>14;const rows=byDec?(()=>{const d={};ys.forEach(y=>{const k=Math.floor(y/10)*10;d[k]=(d[k]||0)+yc[y]});return Object.entries(d).map(([k,n])=>[k+'年代',n])})():ys.map(y=>[y+'年',yc[y]]);const mx2=Math.max(1,...rows.map(r=>r[1]));
     $('#pieOut').innerHTML=`<p class="hint" style="margin:6px 0 0">${kindSel==='manga'?'漫画':kindSel==='study'?'参考書':'本'}が発売された年（その版の初版）</p>${pend?'<p class="hint">発売年を調べています…</p>':''}<div class="ybars">${rows.map(([k,n])=>`<div class="yb"><span>${k}</span><i style="width:${Math.max(4,n/mx2*100)}%"></i><b>${n}</b></div>`).join('')}</div>${unk?`<p class="hint">発売年が分からない本：${unk}冊</p>`:''}`;return}
-  const ent=Object.entries(c).sort((a,b)=>b[1]-a[1]),tot=ent.reduce((t,e)=>t+e[1],0)||1,COL=['#F28B82','#8FB9E8','#B5A8E0','#A7D8B8','#F6C28B','#E8A0C8','#C9D97A','#9EC7C9','#D9C2A7','#C8C8C8'];
+  const ent=Object.entries(c).sort((a,b)=>b[1]-a[1]),tot=ent.reduce((t,e)=>t+e[1],0)||1,COL=['#4A0C24','#6E1638','#93234D','#B53D67','#CC6A8C','#DE97B0','#EDC1D1','#F7E1EA','#FFFFFF','#9A9A9A'];
   let acc=0;const g=ent.map(([k,n],i)=>{const a=acc/tot*360;acc+=n;return `${COL[i%COL.length]} ${a}deg ${acc/tot*360}deg`}).join(',');
   $('#pieOut').innerHTML=`<p class="hint" style="margin:6px 0 0">${kindSel==='manga'?'漫画':kindSel==='study'?'参考書':'本'}${all.length}冊の内訳</p><div class="pie"><div class="pc" style="background:conic-gradient(${g})"></div><ul>${ent.map(([k,n],i)=>`<li><i style="background:${COL[i%COL.length]}"></i>${esc(k)}<b>${n}冊</b><span>${Math.round(n/tot*100)}%</span></li>`).join('')}</ul></div>${pieBy==='read'?`<p class="hint">${esc(mm||me||'')}の読書の状態です</p>`:''}`}
 document.addEventListener('click',e=>{const b=e.target.closest('[data-pie]');if(!b)return;pieBy=b.dataset.pie;LS.set('fb-pie2',pieBy);renderShelf()});
@@ -970,7 +970,7 @@ main,section.panel{max-width:100vw;overflow-x:hidden;overflow-x:clip}
 .ybars{margin-top:8px;display:flex;flex-direction:column;gap:5px}
 .yb{display:flex;align-items:center;gap:8px;font-size:14px;font-weight:700}
 .yb span{width:5.2em;flex:none;text-align:right}
-.yb i{height:16px;background:#8FB9E8;border:2px solid #111;display:block}
+.yb i{height:16px;background:var(--acc);border:2px solid #111;display:block}
 .yb b{font-size:13px}
 </style>
 </body>
