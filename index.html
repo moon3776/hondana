@@ -686,13 +686,13 @@ async function checkIsbn(isbn){const q=$('#q');const hit=find(isbn);if(hit.lengt
   const inApp=/\bLine\/|FBAN|FBAV|Instagram|MicroMessenger/i.test(navigator.userAgent);
   const fallback=msg=>{q.placeholder=ph;q.focus();toast(msg||'キーボードのマイクのボタンを押して話してください',true)};
   if(!SR||inApp){b.onclick=()=>fallback(inApp?'LINEの中では声の入力が使えません。キーボードのマイクで話すか、Safariで開いてください':'キーボードのマイクのボタンを押して話してください');return}
-  let rec=null,got=false,tm=0;const end=()=>{clearTimeout(tm);rec=null;b.classList.remove('rec');q.placeholder=ph};
+  let rec=null,got=false,tm=0,err=false;const end=()=>{clearTimeout(tm);rec=null;b.classList.remove('rec');q.placeholder=ph};
   b.onclick=()=>{if(rec){rec.stop();return}
-    got=false;rec=new SR();rec.lang='ja-JP';rec.interimResults=true;rec.maxAlternatives=1;b.classList.add('rec');q.value='';q.placeholder='🎤 聞いています…話してください';
+    got=false;err=false;rec=new SR();rec.lang='ja-JP';rec.interimResults=true;rec.maxAlternatives=1;b.classList.add('rec');q.value='';q.placeholder='🎤 聞いています…話してください';
     rec.onresult=e=>{got=true;let t='';for(const r of e.results)t+=r[0].transcript;q.value=t.replace(/[。、\s]+$/,'');renderCheck()};
-    rec.onerror=e=>{const r=rec;end();if(r)try{r.abort()}catch(_){}
+    rec.onerror=e=>{err=true;const r=rec;end();if(r)try{r.abort()}catch(_){}
       fallback(e.error==='not-allowed'||e.error==='service-not-allowed'?'マイクが許可されていません。キーボードのマイクで話してください':e.error==='no-speech'?'声が聞こえませんでした。もう一度押すか、キーボードのマイクで話してください':'声の入力がうまく動きませんでした。キーボードのマイクで話してください')};
-    rec.onend=()=>{const g=got;end();if(!g&&!q.value)fallback('声が聞こえませんでした。キーボードのマイクで話してください')};
+    rec.onend=()=>{const g=got;end();if(!err&&!g&&!q.value)fallback('声が聞こえませんでした。キーボードのマイクで話してください')};
     tm=setTimeout(()=>{if(!got&&rec){try{rec.abort()}catch(_){}}},7000);
     try{rec.start()}catch(_){end();fallback()}}})();
 
