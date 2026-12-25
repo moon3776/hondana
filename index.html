@@ -151,9 +151,9 @@ main{padding:14px;max-width:720px;margin:0 auto}
       </select>
       <input type="text" id="shelfQ" placeholder="絞り込み" autocomplete="off">
     </div>
-    <div class="row" style="align-items:center">
-      <div id="szSeg" class="seg"><button data-sz="3">大</button><button data-sz="4">中</button><button data-sz="5">ぎっしり</button><button data-sz="10">小さく</button></div>
-      <select id="shMem"></select><div class="ktog sm"><button data-kind="book">本</button><button data-kind="manga">漫画</button><button data-kind="study">参考書</button></div>
+    <div class="row shrow" style="align-items:center;flex-wrap:wrap">
+      <div id="szSeg" class="seg"><button data-sz="1">背表紙</button><button data-sz="3">大</button><button data-sz="4">中</button><button data-sz="5">ぎっしり</button><button data-sz="10">小さく</button></div>
+      <select id="shMem"></select><div class="ktog sm shk"><button data-kind="book">本</button><button data-kind="manga">漫画</button><button data-kind="study">参考書</button></div>
     </div>
     <div id="shWho" class="shwho"></div><div id="shelfCount" class="hint"></div>
     <div id="shelfOut"></div>
@@ -352,12 +352,13 @@ function shCols(W){if(!WIDE())return shSz;const m=SZMIN[shSz]||160;return Math.m
 function fixSpH(root){if(!root)return;root.querySelectorAll('.mser').forEach(m=>{const c=m.querySelector('.cvbox');if(!c)return;const h=c.offsetHeight;if(h>20)m.querySelectorAll('.msp img,.msp .nsp').forEach(i=>i.style.height=h+'px')})}
 function shCol(){const W=($('#shelfOut').clientWidth||LW()-40)-56,c=shCols(W);return (W-(c-1)*14)/c}const RSORTS=[['title','題名順'],['author','作者順'],['new','登録が新しい順']];let rSort=localStorage.getItem('fb-rsort')||'title';
 const rSortFn=()=>rSort==='author'?((x,y)=>(x.author||'').localeCompare(y.author||'','ja')||byT(x,y)):rSort==='new'?((x,y)=>(y.createdAt||0)-(x.createdAt||0)||byT(x,y)):byT;
-document.addEventListener('click',e=>{const b=e.target.closest('[data-rsort]');if(!b)return;rSort=b.dataset.rsort;localStorage.setItem('fb-rsort',rSort);renderRound()});const cvW=(b,m)=>(edOf(b,m).fmt||b.fmt)==='shinsho'?'width:90%!important;aspect-ratio:.6':'width:100%!important';const LW=()=>document.documentElement.clientWidth||innerWidth;
+document.addEventListener('click',e=>{const b=e.target.closest('[data-rsort]');if(!b)return;rSort=b.dataset.rsort;localStorage.setItem('fb-rsort',rSort);renderRound();renderShelf()});const cvW=(b,m)=>(edOf(b,m).fmt||b.fmt)==='shinsho'?'width:90%!important;aspect-ratio:.6':'width:100%!important';const LW=()=>document.documentElement.clientWidth||innerWidth;
 function serGroups(list){const cnt={};list.forEach(b=>{if(isManga(b)&&b.series)cnt[b.series]=(cnt[b.series]||0)+1});const out=[],seen={};
   list.forEach(b=>{if(isManga(b)&&b.series&&cnt[b.series]>1){if(seen[b.series])return;const g=list.filter(x=>isManga(x)&&x.series===b.series),wc=g.filter(x=>x.cover);const pool=wc.length?wc:g;const pick=pool[Math.floor(((hsh(b.series)%997)/997+RSEED)%1*pool.length)];seen[b.series]=1;out.push({ser:1,pick,rest:g.filter(x=>x!==pick)})}else out.push(b)});return out}
 function spineRow(rest,m,H){return '<div class="msp">'+rest.map(b0=>{const b=m?edOf(b0,m):b0,si=safeSpine(b.spine),h=hsh(b.title),st=Object.values(b0.status||{});const fs=st.includes('want')?'<i class="fsn"></i>':st.includes('reading')?'<i class="fsn rd"></i>':'';
   return `<div class="ms" data-open="${esc(b0.id)}" data-id="${esc(b0.id)}">${fs}${si?`<img src="${si}" alt="${esc(b0.title)}" style="height:${H}px">`:`<span class="nsp" style="height:${H}px;--c:hsl(${h%360} 40% 44%)">${esc(b0.title)}</span>`}</div>`}).join('')+'</div>'}
-const byT=(x,y)=>(x.series&&y.series&&x.series===y.series)?((+x.vol||0)-(+y.vol||0)):x.title.localeCompare(y.title,'ja',{numeric:true});
+const byT=(x,y)=>{const a=x.series||x.title,b=y.series||y.title;if(a===b)return ((+x.vol||0)-(+y.vol||0))||x.title.localeCompare(y.title,'ja',{numeric:true});return a.localeCompare(b,'ja',{numeric:true})};
+function groupSer(l){const out=[],done=new Set();l.forEach(b=>{if(done.has(b.id))return;if(b.series){const m=l.filter(x=>x.series===b.series).sort((x,y)=>(+x.vol||0)-(+y.vol||0));m.forEach(x=>{out.push(x);done.add(x.id)})}else{out.push(b);done.add(b.id)}});return out}
 function tagsOf(b,m){const t=[],o=b.owners||[],st=b.status||{};
   if(b.holder&&m&&b.holder!==m&&o.includes(m))t.push([`${b.holder}の所`,'']);
   if(o.length>=2)t.push(['かぶり','t-dup']);
@@ -467,14 +468,15 @@ function renderShelf(){const f=$('#fil').value,q=key($('#shelfQ').value);
     if(mm&&!o.includes(mm))return false;
     if(f==='dup')return o.length>=2;
     if(f==='unread')return !Object.values(s).some(v=>v==='reading'||v==='done');
-    if(f==='mine')return o.includes(me);return true}).sort(byT);
+    if(f==='mine')return o.includes(me);return true}).sort(rSortFn());r=groupSer(r);
   $('#shelfCount').textContent='';
   if(!r.length){$('#shelfOut').innerHTML='<div class="empty">該当する本がありません</div>';$('#shelfDetail').innerHTML='';return}
   const who=mm||me,SH=['#1F2A5C','var(--acc)','#0E7C7B','#F2C230'];
-  $('#shelfOut').innerHTML=`<div class="pshelf n${shSz}"><div class="psh"><h3>${mm?esc(mm)+'の棚':'みんなの本'}</h3><b>${r.length}冊</b></div><div class="pgrid${kindSel==='manga'?' mflow':''}" style="--col:${Math.round(shCol())}px;${WIDE()?`grid-template-columns:repeat(${shCols(($('#shelfOut').clientWidth||LW()-40)-56)},minmax(0,1fr))`:''}">`+(()=>{const one=b0=>{const b=who?edOf(b0,who):b0,h=hsh(b.title),im=safeImg(b.cover),o=b.owners||[],away=b.holder&&o.length&&!o.includes(b.holder),sw=who&&(b.status||{})[who];
+  $('#shelfOut').innerHTML=`<div class="pshelf n${shSz}"><div class="psh"><h3>${mm?esc(mm)+'の棚':'みんなの本'}</h3><b>${r.length}冊</b></div><div class="rsort shsort">${RSORTS.map(([k,v])=>`<button data-rsort="${k}" class="${rSort===k?'on':''}">${v}</button>`).join('')}</div><div class="pgrid${shSz===1?' spv':kindSel==='manga'?' mflow':''}" style="--col:${Math.round(shCol())}px;${WIDE()?`grid-template-columns:repeat(${shCols(($('#shelfOut').clientWidth||LW()-40)-56)},minmax(0,1fr))`:''}">`+(()=>{const one=b0=>{const b=who?edOf(b0,who):b0,h=hsh(b.title),im=safeImg(b.cover),o=b.owners||[],away=b.holder&&o.length&&!o.includes(b.holder),sw=who&&(b.status||{})[who];
     const tl=tagsOf(b0,who);
+    if(shSz===1){const si=safeSpine(b.spine),w=20+h%9;return `<div class="ms shs${b.id===shSel?' sel':''}" data-id="${esc(b.id)}">${si?`<img src="${si}" alt="${esc(b.title)}">`:`<span class="nsp" style="width:${w}px;--c:hsl(${h%360} 40% 44%)">${esc(b.title)}</span>`}</div>`}
     return `<div class="pit"><div class="cvbox"><div class="wb${b.id===shSel?' sel':''}" data-id="${esc(b.id)}" style="--c:hsl(${h%360} 40% 44%);--sh:${SH[h%4]};${cvW(b0,who)}">${im?`<img src="${esc(im)}" loading="lazy" alt="${esc(b.title)}" onerror="this.remove()">`:''}<span class="wt">${esc(b.title)}</span></div></div>${tagsH(tl)}</div>`};const col=shCol(),H=Math.round(col*1.5);
-    return serGroups(r).map(x=>x.ser?`<div class="mser">${one(x.pick).replace('class="pit"',`class="pit" style="width:${Math.round(col)}px"`)}${spineRow(x.rest,who,H)}</div>`:one(x)).join('')})()+'</div></div>';
+    if(shSz===1)return r.map(one).join('');return serGroups(r).map(x=>x.ser?`<div class="mser">${one(x.pick).replace('class="pit"',`class="pit" style="width:${Math.round(col)}px"`)}${spineRow(x.rest,who,H)}</div>`:one(x)).join('')})()+'</div></div>';
   $('#shelfDetail').innerHTML='';fixSpH($('#shelfOut'))}
 $('#shelfOut').onclick=e=>{const w=e.target.closest('.wb,.ms');if(!w)return;shSel=w.dataset.id;renderShelf();openBook(shSel)};
 $('#szSeg').onclick=e=>{const z=+e.target.dataset.sz;if(!z)return;shSz=z;LS.set('fb-sz',String(z));renderShelf()};
@@ -507,7 +509,7 @@ function renderRound(){
   const R=(cm||wd)?Math.round((cw+CG)/(2*Math.sin(RSTEP*Math.PI/360))):Math.round(RR*K);
   st.style.transform=`translateZ(${R}px) rotateY(${(rsel-(n-1)/2)*RSTEP}deg)`;
   st.innerHTML=members.map((m,i)=>{
-    const bs=[...books].filter(([id,b])=>(b.owners||[]).includes(m)&&kindOk(b)).map(([id,b])=>({id,...b})).sort(rSortFn());
+    const bs=groupSer([...books].filter(([id,b])=>(b.owners||[]).includes(m)&&kindOk(b)).map(([id,b])=>({id,...b})).sort(rSortFn()));
     const one=b0=>{const b=edOf(b0,m),ff=fmtF(b0,m),kb=(b.owners||[]).length>=2?'<i class="kb">かぶり</i>':'',oid=` data-open="${esc(b.id)}"`,h=hsh(b.title),away=b.holder&&b.holder!==m,cls=((b.owners||[]).length>=2?' d':'')+(away?' away':''),bg=`hsl(${h%360} 44% ${40+(h>>5)%12}%)`;
       if(vmode==='cover'){const im=safeImg(b.cover);
         const SH=['#1F2A5C','var(--acc)','#0E7C7B','#F2C230'],sm=(b.status||{})[m],away2=b.holder&&b.holder!==m;
@@ -911,6 +913,18 @@ main,section.panel{max-width:100vw;overflow-x:hidden;overflow-x:clip}
 #roundWrap.cvm:not(.wide) .zone{height:var(--zh,440px)!important}
 #phWho .chip{font-size:16px;padding:8px 14px;border:2.5px solid #111;background:#fff;font-weight:800;margin:0 6px 6px 0;cursor:pointer}
 #phWho .chip.on{background:var(--acc);color:#fff}
+
+.shrow .shk{flex-basis:100%!important;justify-content:flex-start;margin-top:6px}
+#szSeg{flex-wrap:nowrap;max-width:100%;overflow:hidden}
+#szSeg button{padding-left:10px!important;padding-right:10px!important}
+.shsort{display:flex;margin:4px 0 12px}
+.shsort button{font-size:13px;padding:5px 9px;border:2px solid #111;background:#fff;font-weight:700;cursor:pointer}
+.shsort button+button{border-left:0}.shsort button.on{background:#111;color:#fff}
+.pgrid.spv{display:flex!important;flex-wrap:wrap;align-items:flex-end;gap:14px 2px!important;padding-bottom:4px;background-image:repeating-linear-gradient(to bottom,transparent 0 120px,#111 120px 124px,transparent 124px 134px)}
+.pgrid.spv .shs{cursor:pointer;height:120px;display:flex;align-items:flex-end}
+.pgrid.spv .shs img{height:120px;display:block;border:1.5px solid #111;border-bottom:0}
+.pgrid.spv .shs .nsp{height:120px;display:block;background:var(--c);border:1.5px solid #111;border-bottom:0;writing-mode:vertical-rl;font-size:12px;color:#fff;overflow:hidden;font-weight:700;padding:4px 0}
+.pgrid.spv .shs.sel{outline:3px solid var(--acc);outline-offset:1px}
 </style>
 </body>
 </html>
