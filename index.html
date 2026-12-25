@@ -155,7 +155,7 @@ main{padding:14px;max-width:720px;margin:0 auto}
       <div id="szSeg" class="seg"><button data-sz="3">大</button><button data-sz="4">中</button><button data-sz="5">ぎっしり</button></div>
       <select id="shMem"></select><div class="ktog sm"><button data-kind="book">本</button><button data-kind="manga">漫画</button><button data-kind="study">参考書</button></div>
     </div>
-    <div id="shelfCount" class="hint"></div>
+    <div id="shWho" class="shwho"></div><div id="shelfCount" class="hint"></div>
     <div id="shelfOut"></div>
     <div id="shelfDetail"></div>
   </section>
@@ -453,7 +453,7 @@ function renderNow(){const out=$('#nowOut');
 let shSel='',shSz=+(LS.get('fb-sz')||4);
 function renderShelf(){const f=$('#fil').value,q=key($('#shelfQ').value);
   const sm=$('#shMem');if(sm.options.length!==members.length+1){const cur=sm.value;sm.innerHTML='<option value="">みんなの本</option>'+members.map(n=>`<option>${esc(n)}</option>`).join('');sm.value=members.includes(cur)?cur:(members.includes(me)?me:'')}
-  const mm=sm.value;document.querySelectorAll('#szSeg button').forEach(x=>x.classList.toggle('on',+x.dataset.sz===shSz));
+  const mm=sm.value;$('#shWho').innerHTML='<span class="hint">だれの棚を見る？</span>'+[['','みんな'],...members.map(n=>[n,n])].map(([v,l])=>`<button data-shm="${esc(v)}" class="${mm===v?'on':''}">${esc(l)}</button>`).join('');document.querySelectorAll('#szSeg button').forEach(x=>x.classList.toggle('on',+x.dataset.sz===shSz));
   let r=[...books].map(([id,b])=>({id,...b})).filter(b=>{
     if(q&&!key(b.title).includes(q)&&!key(b.author).includes(q))return false;
     if(!kindOk(b))return false;
@@ -473,6 +473,7 @@ function renderShelf(){const f=$('#fil').value,q=key($('#shelfQ').value);
 $('#shelfOut').onclick=e=>{const w=e.target.closest('.wb,.ms');if(!w)return;shSel=w.dataset.id;renderShelf();openBook(shSel)};
 $('#szSeg').onclick=e=>{const z=+e.target.dataset.sz;if(!z)return;shSz=z;LS.set('fb-sz',String(z));renderShelf()};
 $('#shMem').onchange=renderShelf;
+$('#shWho').onclick=e=>{const b=e.target.closest('[data-shm]');if(!b)return;$('#shMem').value=b.dataset.shm;renderShelf()};
 
 function renderWish(){const r=[...wishes].map(([id,b])=>({id,...b})).sort((a,b)=>(b.createdAt||0)-(a.createdAt||0));
   $('#wishOut').innerHTML=r.length?r.map(b=>`<div class="card wcard" data-id="${esc(b.id)}" style="--sh:${['#1F2A5C','var(--acc)','#0E7C7B','#F2C230'][hsh(b.title)%4]}">${safeImg(b.cover)?`<img class="th" src="${esc(b.cover)}" alt="" onerror="this.remove()">`:''}<div class="wby">${esc(b.by||'')}が欲しい！</div><div class="t">${esc(b.title)}</div><div class="au">${esc(b.author||'')}</div>
@@ -847,6 +848,8 @@ if('serviceWorker' in navigator){let hadCtl=!!navigator.serviceWorker.controller
 html,body{overflow-x:hidden;overflow-x:clip;max-width:100%}
 #roundWrap{overflow:hidden;overflow:clip;touch-action:pan-y}
 .rdh{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-top:6px}.rcnt{font-size:13px;color:#555;font-weight:700;margin-left:4px}.rsort{display:flex}.rsort button{font:inherit;font-size:12px;font-weight:700;padding:5px 8px;border:2px solid #111;background:#fff;color:#111;cursor:pointer}.rsort button+button{border-left:0}.rsort button.on{background:#111;color:#fff}.rno{display:inline-block;min-width:24px;font-size:12px;color:#777;font-weight:700}
+.shwho{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:0 0 12px}.shwho .hint{width:100%;margin:0;font-weight:700}.shwho button{font:inherit;font-size:16px;font-weight:800;padding:8px 14px;border:2.5px solid #111;background:#fff;color:#111;box-shadow:3px 3px 0 #111;cursor:pointer}.shwho button.on{background:var(--acc);color:#fff}
+#shMem{display:none}
 .mser{grid-column:1/-1;display:flex;align-items:flex-end;gap:10px;min-width:0}
 .mser>.pit,.mser>.sp{flex:none}
 .msp{display:flex;align-items:flex-end;gap:2px;flex-wrap:wrap;min-width:0;flex:1}
