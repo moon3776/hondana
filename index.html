@@ -423,7 +423,7 @@ function bookCard(b){
       <button data-act="own" class="${mine?'on':''}">${mine?'✓ 持ってる':'持ってる'}</button>
       ${Object.entries(ST).map(([k,v])=>`<button data-act="st" data-v="${k}" class="${my===k?'on':''}">${v}</button>`).join('')}
       ${doneIn}
-      <select data-place style="width:10em">${placeOpts(b.place||'')}</select>
+      <select data-place style="width:10em">${placeOpts(b.place||'')}</select>${isManga(b)?'':`<select data-genre style="width:8em"><option value="">分野：未分類</option>${[...new Set([...GENRES,...(b.genre&&!GENRES.includes(b.genre)?[b.genre]:[])])].map(g=>`<option${g===b.genre?' selected':''}>${esc(g)}</option>`).join('')}</select>`}
       ${holdSel}
       ${isLim()?'':`<label class="spbtn">${b.spine?'背表紙を撮り直す':'背表紙を撮る'}<input type="file" accept="image/*" data-spine hidden></label>${b.spine?'<button data-act="unspine">背表紙を消す</button>':''}<button data-act="pickcover">表紙を選ぶ</button>`}
       ${canDel(b)?'<button data-act="del" class="del">削除</button>':''}
@@ -459,15 +459,15 @@ function renderNow(){const out=$('#nowOut');
       +(dn.length?`<div class="au" style="margin:6px 0">最近読んだ本：${dn.slice(0,5).map(b=>esc(b.title)+(b.d?'（'+md(b.d)+'）':'')).join('、')}</div>`:'')}).join('')+'</div>'}
 
 let shSel='',shSz=+(LS.get('fb-sz')||4);
-let pieBy=LS.get('fb-pie')||'kind';const PIEBY=[['kind','種類'],['owner','持ち主'],['read','読んだ'],['place','置き場所'],['fmt','大きさ']];
+let pieBy=LS.get('fb-pie2')||'genre';const GENRES=['小説','エッセイ・詩','科学','歴史・伝記','暮らし','物理','英語','国語・社会','その他'];const PIEBY=[['genre','分野'],['kind','種類'],['owner','持ち主'],['read','読んだ'],['place','置き場所'],['fmt','大きさ']];
 function renderPie(r,mm){const seg=$('#pieSeg');if(!seg)return;seg.innerHTML=PIEBY.map(([k,v])=>`<button data-pie="${k}" class="${pieBy===k?'on':''}">${v}</button>`).join('');
   const all=[...books].map(([id,b])=>({id,...b})).filter(b=>!mm||(b.owners||[]).includes(mm)),c={};
   const FN={oban:'大判',tanko:'単行本',bunko:'文庫',shinsho:'新書'};
-  all.forEach(b=>{let ks;if(pieBy==='kind')ks=[isStudy(b)?'参考書':isManga(b)?'漫画':'本'];else if(pieBy==='owner')ks=(b.owners||[]).length?b.owners:['だれも持っていない'];else if(pieBy==='read'){const who=mm||me,st=(b.status||{})[who];ks=[st==='done'?'読んだ':st==='reading'?'読書中':st==='want'?'読みたい':'まだ']}else if(pieBy==='place')ks=[b.place||'未設定'];else ks=[FN[b.fmt]||'単行本'];ks.forEach(k=>c[k]=(c[k]||0)+1)});
+  all.forEach(b=>{let ks;if(pieBy==='genre')ks=[isManga(b)?'漫画':(b.genre||'未分類')];else if(pieBy==='kind')ks=[isStudy(b)?'参考書':isManga(b)?'漫画':'本'];else if(pieBy==='owner')ks=(b.owners||[]).length?b.owners:['だれも持っていない'];else if(pieBy==='read'){const who=mm||me,st=(b.status||{})[who];ks=[st==='done'?'読んだ':st==='reading'?'読書中':st==='want'?'読みたい':'まだ']}else if(pieBy==='place')ks=[b.place||'未設定'];else ks=[FN[b.fmt]||'単行本'];ks.forEach(k=>c[k]=(c[k]||0)+1)});
   const ent=Object.entries(c).sort((a,b)=>b[1]-a[1]),tot=ent.reduce((t,e)=>t+e[1],0)||1,COL=['#A8285A','#1F2A5C','#0E7C7B','#F2C230','#E07A3F','#6B4FA0','#7A8B3C','#999'];
   let acc=0;const g=ent.map(([k,n],i)=>{const a=acc/tot*360;acc+=n;return `${COL[i%COL.length]} ${a}deg ${acc/tot*360}deg`}).join(',');
   $('#pieOut').innerHTML=`<div class="pie"><div class="pc" style="background:conic-gradient(${g})"></div><ul>${ent.map(([k,n],i)=>`<li><i style="background:${COL[i%COL.length]}"></i>${esc(k)}<b>${n}冊</b><span>${Math.round(n/tot*100)}%</span></li>`).join('')}</ul></div>${pieBy==='read'?`<p class="hint">${esc(mm||me||'')}の読書の状態です</p>`:''}`}
-document.addEventListener('click',e=>{const b=e.target.closest('[data-pie]');if(!b)return;pieBy=b.dataset.pie;LS.set('fb-pie',pieBy);renderShelf()});
+document.addEventListener('click',e=>{const b=e.target.closest('[data-pie]');if(!b)return;pieBy=b.dataset.pie;LS.set('fb-pie2',pieBy);renderShelf()});
 function renderShelf(){const f=$('#fil').value,q=key($('#shelfQ').value);
   const sm=$('#shMem');if(sm.options.length!==members.length+1){const cur=sm.value;sm.innerHTML='<option value="">みんなの本</option>'+members.map(n=>`<option>${esc(n)}</option>`).join('');sm.value=members.includes(cur)?cur:(members.includes(me)?me:'')}
   const mm=sm.value;$('#shWho').innerHTML='<span class="hint">だれの棚を見る？</span>'+[['','みんな'],...members.map(n=>[n,n])].map(([v,l])=>`<button data-shm="${esc(v)}" class="${mm===v?'on':''}">${esc(l)}</button>`).join('');document.querySelectorAll('#szSeg button').forEach(x=>x.classList.toggle('on',+x.dataset.sz===shSz));
@@ -615,6 +615,7 @@ async function spineData(f){const u=URL.createObjectURL(f);try{const im=await ne
 document.addEventListener('change',async e=>{const t=e.target;if(!db)return;
   if(t.matches('[data-spine]')){const card=t.closest('.card'),id=card&&card.dataset.id,f=t.files&&t.files[0];if(!id||!f||!books.get(id)||isLim())return;
     toast('背表紙を取り込んでいます…');try{const d=await spineData(f);if(!d){toast('写真が大きすぎました。背表紙だけを写して撮り直してください',true);return}await save(bdoc(id).update({spine:d}),'背表紙の保存');toast('背表紙を入れました')}catch(_){toast('写真を読み込めませんでした',true)}return}
+  if(t.matches('[data-genre]')){const card=t.closest('.card'),id=card&&card.dataset.id;if(id&&books.get(id))save(bdoc(id).update({genre:t.value}));return}
   if(t.matches('[data-hold],[data-place],[data-done]')){const card=t.closest('.card'),id=card.dataset.id,b=books.get(id);if(!b)return;
     if(t.matches('[data-hold]'))save(bdoc(id).update({holder:t.value}));
     if(t.matches('[data-place]'))save(bdoc(id).update({place:t.value.trim()}));
