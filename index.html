@@ -46,8 +46,8 @@ main{padding:14px;max-width:720px;margin:0 auto}
 <header>
   <div class="top"><h1>うちの本棚</h1><div class="tools"><button id="fs" aria-label="文字の大きさ">文字 大</button><label>私は <select id="me"></select></label></div></div>
   <nav id="nav">
-    <button data-t="check" class="on">買う前チェック</button>
-    <button data-t="round">ぐるっと棚</button>
+    <button data-t="check">買う前チェック</button>
+    <button data-t="round" class="on">ぐるっと棚</button>
     <button data-t="now">読書中</button>
     <button data-t="shelf">本棚</button>
     <button data-t="wish">欲しい本</button>
@@ -77,9 +77,9 @@ main{padding:14px;max-width:720px;margin:0 auto}
   <div style="color:#ccc;text-align:center;margin-top:10px;font-size:13px">うまく読めないときは、バーコードを撮った写真を選んでください</div>
 </div>
 <main>
-  <div id="status" class="msg">読み込み中…</div>
+  <div id="status" class="msg" style="display:none">読み込み中…</div>
 
-  <section class="panel on pop" id="p-check">
+  <section class="panel pop" id="p-check">
     <h2 class="poph">買う前チェック</h2>
     <style>.big{font-size:18px;padding:12px 14px}</style>
     <div class="qrow"><input type="text" id="q" class="big" placeholder="タイトル・著者・ISBN で検索" autocomplete="off"><button id="qMic" class="qb" aria-label="声で入力">🎤</button><button id="qCam" class="qb" aria-label="バーコードで探す">📷</button></div>
@@ -88,7 +88,7 @@ main{padding:14px;max-width:720px;margin:0 auto}
     <div id="checkOut"></div>
   </section>
 
-  <section class="panel" id="p-round">
+  <section class="panel on" id="p-round">
     <style>
       #roundWrap{perspective:760px;height:372px;overflow:hidden;position:relative;touch-action:pan-y;user-select:none;margin:0 -14px;background:radial-gradient(ellipse at 50% 100%,#2a2318,transparent 70%)}
       #stage{position:absolute;left:50%;top:14px;width:0;height:340px;transform-style:preserve-3d;transition:transform .45s ease}
@@ -753,11 +753,15 @@ async function rpc(fn,args){
 async function api(body){
   const j=await rpc('hondana_write',{p_pass:pass,p_action:body.action,p_col:body.col,p_id:body.id||null,p_data:body.data===undefined?null:body.data});
   if(!j||!j.ok)throw new Error((j&&j.error)||'error');return j}
+function applyData(j){books=new Map();wishes=new Map();(j.books||[]).forEach(b=>{const{id,...d}=b;(d.wish?wishes:books).set(id,d)});
+  members=j.members||[];limited=j.limited||[];if(me&&!members.includes(me))me=''}
+const DKEY='./__hondana_data__';
+async function loadCache(){try{const c=await caches.open('hondana-data'),r=await c.match(DKEY);return r?await r.json():null}catch(_){return null}}
+function saveCache(j){if(DEMO)return;try{caches.open('hondana-data').then(c=>c.put(DKEY,new Response(JSON.stringify(j),{headers:{'Content-Type':'application/json'}}))).catch(()=>{})}catch(_){}}
 async function pull(){
   const j=await rpc('hondana_all',{p_pass:pass});
   if(!j||!j.ok)throw new Error((j&&j.error)||'error');
-  books=new Map();wishes=new Map();(j.books||[]).forEach(b=>{const{id,...d}=b;(d.wish?wishes:books).set(id,d)});
-  members=j.members||[];limited=j.limited||[];if(me&&!members.includes(me))me='';
+  applyData(j);saveCache(j);
   loaded=true;$('#status').style.display='none';renderAll();setTimeout(autoCovers,1200)}
 let busy=0;
 function write(op,path,data){
@@ -768,12 +772,12 @@ function write(op,path,data){
   renderAll();busy++;
   return api({action:op,col,id,data}).finally(()=>{busy--}).then(()=>pull(),e=>{pull().catch(()=>{});throw e})}
 db={doc:p=>({set:d=>write('set',p,d),update:d=>write('update',p,d),delete:()=>write('delete',p)})};
-let polling=false,setting=false;
+let polling=false,setting=false,fromCache=false;
 function showGate(err){$('#gate').style.display='block';$('#gerr').textContent=err||'';
   $('#gmsg').textContent=setting?'はじめに、家族の合言葉を決めてください（3文字以上）。家族にはこの合言葉を伝えます。':'家族の合言葉を入れてください（最初の1回だけ）';
   $('#gbtn').textContent=setting?'この合言葉にする':'はじめる'}
 async function start(){
-  try{await pull();$('#gate').style.display='none';tab(LS.get('fb-tab')||'check');
+  try{const first=!loaded;await pull();$('#gate').style.display='none';if(first&&!fromCache)tab('round');
     if(!polling){polling=true;
       setInterval(()=>{if(!busy&&!document.hidden)pull().catch(()=>{})},20000);
       document.addEventListener('visibilitychange',()=>{if(!document.hidden&&!busy)pull().catch(()=>{})})}}
@@ -793,7 +797,7 @@ if(DEMO){const sp=(t,c)=>{const v=document.createElement('canvas');v.width=40;v.
     if(fn==='hondana_write'){if(a.p_col==='books'){const i=D.books.findIndex(b=>b.id===a.p_id);if(a.p_action==='delete'){if(i>=0)D.books.splice(i,1)}else if(i>=0)Object.assign(D.books[i],a.p_data);else D.books.push({id:a.p_id,...a.p_data})}else{D.members=a.p_data.names;D.limited=a.p_data.limited||[]}return{ok:true}}
     return{ok:true}}}
 pass=DEMO?'demo':(LS.get('fb-pass')||'');
-if(!CFG.supabaseUrl){toast('設定が未完了です（config.js）',true)}else if(pass){start()}
+if(!CFG.supabaseUrl){toast('設定が未完了です（config.js）',true)}else if(pass){if(!DEMO){loadCache().then(j=>{if(j&&!loaded){applyData(j);fromCache=true;renderAll()}});setTimeout(()=>{if(!loaded&&!fromCache)$('#status').style.display=''},700)}start()}
 else{rpc('hondana_has_pass').then(h=>{setting=h===false;showGate()}).catch(()=>showGate('つながりません。電波を確認してください'))}
 renderAll();
 
