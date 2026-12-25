@@ -475,7 +475,7 @@ function renderNow(){const out=$('#nowOut');
       +(dn.length?`<div class="au" style="margin:6px 0">最近読んだ本：${dn.slice(0,5).map(b=>esc(b.title)+(b.d?'（'+md(b.d)+'）':'')).join('、')}</div>`:'')}).join('')+'</div>'}
 
 let shSel='',shSz=+(LS.get('fb-sz')||4);
-var pieBy=LS.get('fb-pie2')||'genre';var GENRES=['小説','エッセイ・詩','科学','歴史・伝記','暮らし','物理','英語','国語・社会','その他'];const PIEBY=[['genre','分野'],['kind','種類'],['owner','持ち主'],['read','読んだ'],['place','置き場所'],['fmt','大きさ']];
+var pieBy=LS.get('fb-pie2')||'genre';if(pieBy==='owner')pieBy='genre';var GENRES=['小説','エッセイ・詩','科学','歴史・伝記','暮らし','物理','英語','国語・社会','その他'];const PIEBY=[['genre','分野'],['kind','種類'],['read','読んだ'],['place','置き場所'],['fmt','大きさ']];
 function renderPie(r,mm){const seg=$('#pieSeg');if(!seg)return;seg.innerHTML=PIEBY.map(([k,v])=>`<button data-pie="${k}" class="${pieBy===k?'on':''}">${v}</button>`).join('');
   const all=[...books].map(([id,b])=>({id,...b})).filter(b=>!mm||(b.owners||[]).includes(mm)),c={};
   const FN={oban:'大判',tanko:'単行本',bunko:'文庫',shinsho:'新書'};
