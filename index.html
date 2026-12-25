@@ -344,7 +344,9 @@ let kindSel=localStorage.getItem('fb-kind')||'book';
 const isManga=b=>b.kind==='manga';
 const isStudy=b=>b.kind==='study';
 const kindOk=b=>kindSel==='manga'?isManga(b):kindSel==='study'?isStudy(b):!isManga(b)&&!isStudy(b);
-const RSEED=Math.random();const cvW=(b,m)=>(edOf(b,m).fmt||b.fmt)==='shinsho'?'width:90%!important;aspect-ratio:.6':'width:100%!important';const LW=()=>document.documentElement.clientWidth||innerWidth;
+const RSEED=Math.random();const RSORTS=[['title','題名順'],['author','作者順'],['new','登録が新しい順']];let rSort=localStorage.getItem('fb-rsort')||'title';
+const rSortFn=()=>rSort==='author'?((x,y)=>(x.author||'').localeCompare(y.author||'','ja')||byT(x,y)):rSort==='new'?((x,y)=>(y.createdAt||0)-(x.createdAt||0)||byT(x,y)):byT;
+document.addEventListener('click',e=>{const b=e.target.closest('[data-rsort]');if(!b)return;rSort=b.dataset.rsort;localStorage.setItem('fb-rsort',rSort);renderRound()});const cvW=(b,m)=>(edOf(b,m).fmt||b.fmt)==='shinsho'?'width:90%!important;aspect-ratio:.6':'width:100%!important';const LW=()=>document.documentElement.clientWidth||innerWidth;
 function serGroups(list){const cnt={};list.forEach(b=>{if(isManga(b)&&b.series)cnt[b.series]=(cnt[b.series]||0)+1});const out=[],seen={};
   list.forEach(b=>{if(isManga(b)&&b.series&&cnt[b.series]>1){if(seen[b.series])return;const g=list.filter(x=>isManga(x)&&x.series===b.series),wc=g.filter(x=>x.cover);const pool=wc.length?wc:g;const pick=pool[Math.floor(((hsh(b.series)%997)/997+RSEED)%1*pool.length)];seen[b.series]=1;out.push({ser:1,pick,rest:g.filter(x=>x!==pick)})}else out.push(b)});return out}
 function spineRow(rest,m,H){return '<div class="msp">'+rest.map(b0=>{const b=m?edOf(b0,m):b0,si=safeSpine(b.spine),h=hsh(b.title),st=Object.values(b0.status||{});const fs=st.includes('want')?'<i class="fsn"></i>':st.includes('reading')?'<i class="fsn rd"></i>':'';
@@ -498,7 +500,7 @@ function renderRound(){
   const R=cm?Math.round((cw+CG)/(2*Math.sin(RSTEP*Math.PI/360))):Math.round(RR*K);
   st.style.transform=`translateZ(${R}px) rotateY(${(rsel-(n-1)/2)*RSTEP}deg)`;
   st.innerHTML=members.map((m,i)=>{
-    const bs=[...books].filter(([id,b])=>(b.owners||[]).includes(m)&&kindOk(b)).map(([id,b])=>({id,...b})).sort(byT);
+    const bs=[...books].filter(([id,b])=>(b.owners||[]).includes(m)&&kindOk(b)).map(([id,b])=>({id,...b})).sort(rSortFn());
     const one=b0=>{const b=edOf(b0,m),ff=fmtF(b0,m),kb=(b.owners||[]).length>=2?'<i class="kb">かぶり</i>':'',oid=` data-open="${esc(b.id)}"`,h=hsh(b.title),away=b.holder&&b.holder!==m,cls=((b.owners||[]).length>=2?' d':'')+(away?' away':''),bg=`hsl(${h%360} 44% ${40+(h>>5)%12}%)`;
       if(vmode==='cover'){const im=safeImg(b.cover);
         const SH=['#1F2A5C','var(--acc)','#0E7C7B','#F2C230'],sm=(b.status||{})[m],away2=b.holder&&b.holder!==m;
@@ -511,8 +513,8 @@ function renderRound(){
     const covH=Math.round((cw-60)/3*1.5);
     const sp=vmode==='cover'?serGroups(bs).map(x=>x.ser?`<div class="mser" style="--col:${Math.round((cw-60)/3)}px">${one(x.pick).replace('class="sp"','class="sp" style="width:var(--col)"')}${spineRow(x.rest,m,covH)}</div>`:one(x)).join(''):bs.map(one).join('');
     return `<div class="zone${i===rsel?' sel':''}" data-i="${i}" style="${cm?`left:${-cw/2}px;width:${cw}px;`:''}transform:rotateY(${-(i-(n-1)/2)*RSTEP}deg) translateZ(${-R}px)${K>1?` scale(${K.toFixed(3)})`:''}"><h4>${esc(m)}</h4><div class="inw"><div class="in">${sp}</div></div></div>`}).join('');
-  const m=members[rsel],mine=[...books].filter(([id,b])=>(b.owners||[]).includes(m)&&kindOk(b)).map(([id,b])=>({id,...b})).sort(byT);
-  det.innerHTML=`<h3 style="font-size:16px;margin:4px 0 8px;color:var(--acc)">${esc(m)}の本</h3>`+(mine.length?'<div class="blist">'+mine.map(b=>{const o=b.owners||[],st=(b.status||{})[me];return `<button class="brow" data-open="${esc(b.id)}"><span class="bt">${esc(b.title)}</span><span class="ba">${esc(b.author||'')}</span>${o.length>=2?'<i class="bk">かぶり</i>':''}${st?`<i class="bs">${ST[st]||''}</i>`:''}<span class="ar">›</span></button>`}).join('')+'</div>':'<div class="empty">まだ本がありません</div>')}
+  const m=members[rsel],mine=[...books].filter(([id,b])=>(b.owners||[]).includes(m)&&kindOk(b)).map(([id,b])=>({id,...b})).sort(rSortFn());
+  det.innerHTML=`<div class="rdh"><h3 style="font-size:16px;margin:4px 0 8px;color:var(--acc)">${esc(m)}の本 <span class="rcnt">${mine.length}冊</span></h3><div class="rsort">${RSORTS.map(([k,v])=>`<button data-rsort="${k}" class="${rSort===k?'on':''}">${v}</button>`).join('')}</div></div>`+(mine.length?'<div class="blist">'+mine.map((b,ix)=>{const o=b.owners||[],st=(b.status||{})[me];return `<button class="brow" data-open="${esc(b.id)}"><span class="rno">${ix+1}</span><span class="bt">${esc(b.title)}</span><span class="ba">${esc(b.author||'')}</span>${o.length>=2?'<i class="bk">かぶり</i>':''}${st?`<i class="bs">${ST[st]||''}</i>`:''}<span class="ar">›</span></button>`}).join('')+'</div>':'<div class="empty">まだ本がありません</div>')}
 let lastLW=LW();addEventListener('resize',()=>{if(LW()===lastLW)return;lastLW=LW();clearTimeout(rgo.t);rgo.t=setTimeout(()=>{renderRound();if($('#p-shelf').classList.contains('on'))renderShelf()},150)});
 function rgo(d){const n=members.length;if(!n)return;rsel=Math.min(n-1,Math.max(0,rsel+d));renderRound()}
 $('#rL').onclick=()=>rgo(-1);$('#rR').onclick=()=>rgo(1);
@@ -844,6 +846,7 @@ if('serviceWorker' in navigator){let hadCtl=!!navigator.serviceWorker.controller
 #roundWrap .zone:not(.sel) .inw{touch-action:auto}
 html,body{overflow-x:hidden;overflow-x:clip;max-width:100%}
 #roundWrap{overflow:hidden;overflow:clip;touch-action:pan-y}
+.rdh{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-top:6px}.rcnt{font-size:13px;color:#555;font-weight:700;margin-left:4px}.rsort{display:flex}.rsort button{font:inherit;font-size:12px;font-weight:700;padding:5px 8px;border:2px solid #111;background:#fff;color:#111;cursor:pointer}.rsort button+button{border-left:0}.rsort button.on{background:#111;color:#fff}.rno{display:inline-block;min-width:24px;font-size:12px;color:#777;font-weight:700}
 .mser{grid-column:1/-1;display:flex;align-items:flex-end;gap:10px;min-width:0}
 .mser>.pit,.mser>.sp{flex:none}
 .msp{display:flex;align-items:flex-end;gap:2px;flex-wrap:wrap;min-width:0;flex:1}
