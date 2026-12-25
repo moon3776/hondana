@@ -152,7 +152,7 @@ main{padding:14px;max-width:720px;margin:0 auto}
       <input type="text" id="shelfQ" placeholder="絞り込み" autocomplete="off">
     </div>
     <div class="row" style="align-items:center">
-      <div id="szSeg" class="seg"><button data-sz="3">大</button><button data-sz="4">中</button><button data-sz="5">ぎっしり</button></div>
+      <div id="szSeg" class="seg"><button data-sz="3">大</button><button data-sz="4">中</button><button data-sz="5">ぎっしり</button><button data-sz="10">小さく</button></div>
       <select id="shMem"></select><div class="ktog sm"><button data-kind="book">本</button><button data-kind="manga">漫画</button><button data-kind="study">参考書</button></div>
     </div>
     <div id="shWho" class="shwho"></div><div id="shelfCount" class="hint"></div>
@@ -309,6 +309,7 @@ button:active,.btn:active,.acts button:active{transform:translate(2px,2px)}
 .pshelf .wb{width:100%;margin:0;border:2.5px solid #111!important;box-shadow:5px 5px 0 var(--sh)!important}
 .pshelf .wb.away{opacity:1}
 .n5 .tg{font-size:9px;padding:1px 4px}
+.n10 .pgrid{grid-template-columns:repeat(10,minmax(0,1fr));gap:10px 6px}.n10 .tg{display:none}.n10 .wb{box-shadow:2px 2px 0 var(--sh)!important;border-width:1.5px!important}.n10 .wt{font-size:7px}
 @media (prefers-reduced-motion:reduce){#stage{transition:none!important}}
 </style>
 <div id="dimmer" onclick="closeBook()"></div>
@@ -345,7 +346,11 @@ let kindSel=localStorage.getItem('fb-kind')||'book';
 const isManga=b=>b.kind==='manga';
 const isStudy=b=>b.kind==='study';
 const kindOk=b=>kindSel==='manga'?isManga(b):kindSel==='study'?isStudy(b):!isManga(b)&&!isStudy(b);
-const RSEED=Math.random();const RSORTS=[['title','題名順'],['author','作者順'],['new','登録が新しい順']];let rSort=localStorage.getItem('fb-rsort')||'title';
+const RSEED=Math.random();const WIDE=()=>LW()>=900;
+const SZMIN={3:220,4:160,5:110,10:56};
+function shCols(W){if(!WIDE())return shSz;const m=SZMIN[shSz]||160;return Math.max(1,Math.floor((W+14)/(m+14)))}
+function fixSpH(root){if(!root)return;root.querySelectorAll('.mser').forEach(m=>{const c=m.querySelector('.cvbox');if(!c)return;const h=c.offsetHeight;if(h>20)m.querySelectorAll('.msp img,.msp .nsp').forEach(i=>i.style.height=h+'px')})}
+function shCol(){const W=($('#shelfOut').clientWidth||LW()-40)-56,c=shCols(W);return (W-(c-1)*14)/c}const RSORTS=[['title','題名順'],['author','作者順'],['new','登録が新しい順']];let rSort=localStorage.getItem('fb-rsort')||'title';
 const rSortFn=()=>rSort==='author'?((x,y)=>(x.author||'').localeCompare(y.author||'','ja')||byT(x,y)):rSort==='new'?((x,y)=>(y.createdAt||0)-(x.createdAt||0)||byT(x,y)):byT;
 document.addEventListener('click',e=>{const b=e.target.closest('[data-rsort]');if(!b)return;rSort=b.dataset.rsort;localStorage.setItem('fb-rsort',rSort);renderRound()});const cvW=(b,m)=>(edOf(b,m).fmt||b.fmt)==='shinsho'?'width:90%!important;aspect-ratio:.6':'width:100%!important';const LW=()=>document.documentElement.clientWidth||innerWidth;
 function serGroups(list){const cnt={};list.forEach(b=>{if(isManga(b)&&b.series)cnt[b.series]=(cnt[b.series]||0)+1});const out=[],seen={};
@@ -466,11 +471,11 @@ function renderShelf(){const f=$('#fil').value,q=key($('#shelfQ').value);
   $('#shelfCount').textContent='';
   if(!r.length){$('#shelfOut').innerHTML='<div class="empty">該当する本がありません</div>';$('#shelfDetail').innerHTML='';return}
   const who=mm||me,SH=['#1F2A5C','var(--acc)','#0E7C7B','#F2C230'];
-  $('#shelfOut').innerHTML=`<div class="pshelf n${shSz}"><div class="psh"><h3>${mm?esc(mm)+'の棚':'みんなの本'}</h3><b>${r.length}冊</b></div><div class="pgrid${kindSel==='manga'?' mflow':''}" style="--col:${Math.round((($('#shelfOut').clientWidth||LW()-40)-(shSz-1)*14)/shSz)}px">`+(()=>{const one=b0=>{const b=who?edOf(b0,who):b0,h=hsh(b.title),im=safeImg(b.cover),o=b.owners||[],away=b.holder&&o.length&&!o.includes(b.holder),sw=who&&(b.status||{})[who];
+  $('#shelfOut').innerHTML=`<div class="pshelf n${shSz}"><div class="psh"><h3>${mm?esc(mm)+'の棚':'みんなの本'}</h3><b>${r.length}冊</b></div><div class="pgrid${kindSel==='manga'?' mflow':''}" style="--col:${Math.round(shCol())}px;${WIDE()?`grid-template-columns:repeat(${shCols(($('#shelfOut').clientWidth||LW()-40)-56)},minmax(0,1fr))`:''}">`+(()=>{const one=b0=>{const b=who?edOf(b0,who):b0,h=hsh(b.title),im=safeImg(b.cover),o=b.owners||[],away=b.holder&&o.length&&!o.includes(b.holder),sw=who&&(b.status||{})[who];
     const tl=tagsOf(b0,who);
-    return `<div class="pit"><div class="cvbox"><div class="wb${b.id===shSel?' sel':''}" data-id="${esc(b.id)}" style="--c:hsl(${h%360} 40% 44%);--sh:${SH[h%4]};${cvW(b0,who)}">${im?`<img src="${esc(im)}" loading="lazy" alt="${esc(b.title)}" onerror="this.remove()">`:''}<span class="wt">${esc(b.title)}</span></div></div>${tagsH(tl)}</div>`};const W=$('#shelfOut').clientWidth||LW()-40,col=(W-(shSz-1)*14)/shSz,H=Math.round(col*1.5);
+    return `<div class="pit"><div class="cvbox"><div class="wb${b.id===shSel?' sel':''}" data-id="${esc(b.id)}" style="--c:hsl(${h%360} 40% 44%);--sh:${SH[h%4]};${cvW(b0,who)}">${im?`<img src="${esc(im)}" loading="lazy" alt="${esc(b.title)}" onerror="this.remove()">`:''}<span class="wt">${esc(b.title)}</span></div></div>${tagsH(tl)}</div>`};const col=shCol(),H=Math.round(col*1.5);
     return serGroups(r).map(x=>x.ser?`<div class="mser">${one(x.pick).replace('class="pit"',`class="pit" style="width:${Math.round(col)}px"`)}${spineRow(x.rest,who,H)}</div>`:one(x)).join('')})()+'</div></div>';
-  $('#shelfDetail').innerHTML=''}
+  $('#shelfDetail').innerHTML='';fixSpH($('#shelfOut'))}
 $('#shelfOut').onclick=e=>{const w=e.target.closest('.wb,.ms');if(!w)return;shSel=w.dataset.id;renderShelf();openBook(shSel)};
 $('#szSeg').onclick=e=>{const z=+e.target.dataset.sz;if(!z)return;shSz=z;LS.set('fb-sz',String(z));renderShelf()};
 $('#shMem').onchange=renderShelf;
@@ -497,9 +502,9 @@ function renderRound(){
   $('#vm').textContent=vmode==='cover'?'背表紙で見る':'表紙で見る';
   if(!n){st.innerHTML='';det.innerHTML='<div class="empty">「家族」タブで名前を追加すると、棚ができます</div>';return}
   if(rsel<0||rsel>=n){rsel=Math.max(0,members.indexOf(me))}
-  const wrap=$('#roundWrap'),cm=vmode==='cover',CG=14,cw=Math.round(Math.min(wrap.clientWidth||LW(),LW())*0.64);wrap.classList.toggle('cvm',cm);wrap.style.setProperty('--cw',cw+'px');
-  const K=cm?1:Math.max(1,Math.min(1.8,Math.min(wrap.clientWidth||LW(),LW())*0.62/164));wrap.style.height=cm?'':Math.round(340*K+34)+'px';st.style.top=cm?'':Math.round(14+170*(K-1))+'px';
-  const R=cm?Math.round((cw+CG)/(2*Math.sin(RSTEP*Math.PI/360))):Math.round(RR*K);
+  const wrap=$('#roundWrap'),cm=vmode==='cover',wd=WIDE(),CG=14,cw=wd?Math.round(Math.min((wrap.clientWidth||LW())*0.62,900)):Math.round(Math.min(wrap.clientWidth||LW(),LW())*0.64);wrap.classList.toggle('cvm',cm);wrap.classList.toggle('wide',wd);wrap.style.setProperty('--cw',cw+'px');
+  const K=(cm||wd)?1:Math.max(1,Math.min(1.8,Math.min(wrap.clientWidth||LW(),LW())*0.62/164));wrap.style.height=(cm||wd)?'':Math.round(340*K+34)+'px';st.style.top=(cm||wd)?'':Math.round(14+170*(K-1))+'px';
+  const R=(cm||wd)?Math.round((cw+CG)/(2*Math.sin(RSTEP*Math.PI/360))):Math.round(RR*K);
   st.style.transform=`translateZ(${R}px) rotateY(${(rsel-(n-1)/2)*RSTEP}deg)`;
   st.innerHTML=members.map((m,i)=>{
     const bs=[...books].filter(([id,b])=>(b.owners||[]).includes(m)&&kindOk(b)).map(([id,b])=>({id,...b})).sort(rSortFn());
@@ -512,9 +517,9 @@ function renderRound(){
       const fs=Object.values(b0.status||{}).includes('want')?`<i class="fsn" style="bottom:${ht-2}px"></i>`:'',rd=Object.values(b0.status||{}).includes('reading')?`<i class="fsn rd" style="bottom:${ht-2}px"></i>`:'';
       const si=safeSpine(b.spine);if(si)return `<div class="sp"${oid}>${fs||rd}<img class="bi${cls}" src="${si}" alt="${esc(b.title)}" style="height:${ht}px">${kb}</div>`;
       return `<div class="sp"${oid}>${fs||rd}<div class="b${cls}" style="width:${w}px;height:${ht}px;background-color:${bg}">${esc(b.title)}</div>${kb}</div>`};
-    const covH=Math.round((cw-60)/3*1.5);
-    const sp=vmode==='cover'?serGroups(bs).map(x=>x.ser?`<div class="mser" style="--col:${Math.round((cw-60)/3)}px">${one(x.pick).replace('class="sp"','class="sp" style="width:var(--col)"')}${spineRow(x.rest,m,covH)}</div>`:one(x)).join(''):bs.map(one).join('');
-    return `<div class="zone${i===rsel?' sel':''}" data-i="${i}" style="${cm?`left:${-cw/2}px;width:${cw}px;`:''}transform:rotateY(${-(i-(n-1)/2)*RSTEP}deg) translateZ(${-R}px)${K>1?` scale(${K.toFixed(3)})`:''}"><h4>${esc(m)}</h4><div class="inw"><div class="in${cm&&kindSel==='manga'?' mflow':''}" style="--col:${Math.round((cw-60)/3)}px">${sp}</div></div></div>`}).join('');
+    const cCol=wd?130:Math.round((cw-60)/3),covH=Math.round(cCol*1.5);
+    const sp=vmode==='cover'?serGroups(bs).map(x=>x.ser?`<div class="mser" style="--col:${cCol}px">${one(x.pick).replace('class="sp"','class="sp" style="width:var(--col)"')}${spineRow(x.rest,m,covH)}</div>`:one(x)).join(''):bs.map(one).join('');
+    return `<div class="zone${i===rsel?' sel':''}" data-i="${i}" style="${(cm||wd)?`left:${-cw/2}px;width:${cw}px;`:''}transform:rotateY(${-(i-(n-1)/2)*RSTEP}deg) translateZ(${-R}px)${K>1?` scale(${K.toFixed(3)})`:''}"><h4>${esc(m)}</h4><div class="inw"><div class="in${cm&&kindSel==='manga'?' mflow':''}" style="--col:${wd?130:Math.round((cw-60)/3)}px">${sp}</div></div></div>`}).join('');requestAnimationFrame(()=>fixSpH(st));
   $('#rWho').innerHTML='<span class="hint">だれの棚を見る？（押すと切り替わります）</span>'+members.map((n,i)=>`<button data-rw="${i}" class="${i===rsel?'on':''}">${esc(n)}</button>`).join('');
   $('#rL').textContent=rsel>0?'◀ '+members[rsel-1]:'◀';$('#rR').textContent=rsel<members.length-1?members[rsel+1]+' ▶':'▶';$('#rL').disabled=rsel<=0;$('#rR').disabled=rsel>=members.length-1;
   const m=members[rsel],mine=[...books].filter(([id,b])=>(b.owners||[]).includes(m)&&kindOk(b)).map(([id,b])=>({id,...b})).sort(rSortFn());
@@ -868,7 +873,10 @@ main,section.panel{max-width:100vw;overflow-x:hidden;overflow-x:clip}
 .mflow>.sp,.mflow>.pit{width:var(--col)!important;flex:none}
 .mflow>.mser{flex:0 1 auto;max-width:100%;grid-column:auto}
 .mflow .msp{flex:0 1 auto;min-width:0}
-@media (min-width:900px){main{max-width:780px;margin-left:auto!important;margin-right:auto!important}}
+#roundWrap.wide{height:560px!important}
+#roundWrap.wide #stage{height:520px!important;top:14px!important}
+#roundWrap.wide .zone{height:520px!important;padding:34px 12px 12px!important}
+#roundWrap.cvm.wide .zone .in{grid-template-columns:repeat(auto-fill,minmax(120px,1fr))!important}
 .mser{grid-column:1/-1;display:flex;align-items:flex-start;gap:10px;min-width:0}
 .mser>.pit,.mser>.sp{flex:none}
 .msp{display:flex;align-items:flex-end;gap:2px;flex-wrap:wrap;min-width:0;flex:1}
