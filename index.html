@@ -181,7 +181,7 @@ main{padding:14px;max-width:720px;margin:0 auto}
       <div style="display:flex;gap:8px"><input type="text" id="aIsbn" inputmode="numeric" autocomplete="off"><button class="btn ghost" id="lookupBtn" style="white-space:nowrap">調べる</button></div></div>
     <div class="f"><label>タイトル</label><input type="text" id="aTitle" autocomplete="off"></div>
     <div class="f"><label>著者（任意）</label><input type="text" id="aAuthor" autocomplete="off"></div>
-    <div class="f"><label>置き場所（任意）</label><input type="text" id="aPlace" list="plist" autocomplete="off" placeholder="例：実家のリビング"></div>
+    <div class="f"><label>置き場所（任意）</label><select id="aPlace"></select></div>
     <div class="f"><label>種類</label><select id="aKind"><option value="book">本</option><option value="manga">漫画</option><option value="study">参考書</option></select></div>
     <div class="f"><label>私の状態</label>
       <select id="aStatus"><option value="">未設定</option><option value="want">読みたい</option><option value="reading">読んでる</option><option value="done">読了</option></select></div>
@@ -367,7 +367,8 @@ function tagsOf(b,m){const t=[],o=b.owners||[],st=b.status||{};
 const tagsH=t=>t.length?`<span class="tgs">${t.slice(0,3).map(x=>`<i class="tg ${x[1]}">${esc(x[0])}</i>`).join('')}</span>`:'';
 const edOf=(b,m)=>({...b,...((b.eds||{})[m]||{})});
 const fmtF=(b,m)=>(FMT[edOf(b,m).fmt]||FMT.tanko)[1];
-const PLACES=['実家のリビング','実家の本棚','お父さんの部屋','弟の部屋','みづきの部屋'];
+const PLACES=['横浜','富士','バーバのマンション','明治','2階本棚'];
+const placeOpts=v=>'<option value="">未設定</option>'+[...new Set([...PLACES,...(v&&!PLACES.includes(v)?[v]:[])])].map(p=>`<option${p===v?' selected':''}>${esc(p)}</option>`).join('');
 let db=null,books=new Map(),wishes=new Map(),members=[],limited=[],me='',loaded=false,pass='',curCover='',vmode='spine',pickFor='',pickList=null,pickBusy=false,monthMode=false;
 const LS={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
 me=LS.get('fb-me')||'';vmode=LS.get('fb-vm')||'spine';
@@ -422,7 +423,7 @@ function bookCard(b){
       <button data-act="own" class="${mine?'on':''}">${mine?'✓ 持ってる':'持ってる'}</button>
       ${Object.entries(ST).map(([k,v])=>`<button data-act="st" data-v="${k}" class="${my===k?'on':''}">${v}</button>`).join('')}
       ${doneIn}
-      <input type="text" data-place list="plist" placeholder="置き場所" value="${esc(b.place||'')}" style="width:9em">
+      <select data-place style="width:10em">${placeOpts(b.place||'')}</select>
       ${holdSel}
       ${isLim()?'':`<label class="spbtn">${b.spine?'背表紙を撮り直す':'背表紙を撮る'}<input type="file" accept="image/*" data-spine hidden></label>${b.spine?'<button data-act="unspine">背表紙を消す</button>':''}<button data-act="pickcover">表紙を選ぶ</button>`}
       ${canDel(b)?'<button data-act="del" class="del">削除</button>':''}
@@ -494,7 +495,7 @@ function renderMembers(){
   const fam=document.querySelector('nav [data-t=family]');fam.style.display=isLim()?'none':'';
   if(isLim()&&$('#p-family').classList.contains('on'))tab('check');
   const ps=new Set(PLACES);[...books.values()].forEach(b=>{if(b.place)ps.add(b.place)});
-  $('#plist').innerHTML=[...ps].map(p=>`<option value="${esc(p)}">`).join('')}
+  $('#plist').innerHTML=[...ps].map(p=>`<option value="${esc(p)}">`).join('');const ap=$('#aPlace');if(ap&&!ap.options.length)ap.innerHTML=placeOpts('')}
 
 /* ---- ぐるっと本棚（半円） ---- */
 let rsel=-1;const RSTEP=24,RR=420;
@@ -716,7 +717,7 @@ async function addBook(force){
     $('#addWarn').innerHTML=`<div class="msg warn"><b>すでに登録されています。</b>${same.map(b=>`<div style="margin:6px 0">${esc(b.title)}（持ってる人：${esc((b.owners||[]).join('、')||'なし')}）<br><button class="btn ghost" data-join="${esc(b.id)}" style="margin-top:4px">この本に自分を追加</button></div>`).join('')}<button class="btn warn" id="addForce">それでも別の本として登録</button></div>`;return}
   const st=$('#aStatus').value,data={title,author:$('#aAuthor').value.trim(),isbn:isbnOf($('#aIsbn').value),cover:curCover,place:$('#aPlace').value.trim(),owners:$('#aOwn').checked?[me]:[],status:st?{[me]:st}:{},doneAt:st==='done'?{[me]:today()}:{},createdAt:Date.now(),kind:$('#aKind').value};
   await save(bdoc(newId()).set(data));resetAdd();toast('登録しました')}
-function resetAdd(){['#aTitle','#aAuthor','#aIsbn','#aPlace'].forEach(s=>$(s).value='');curCover='';$('#aCoverPrev').innerHTML='';$('#addWarn').innerHTML=''}
+function resetAdd(){['#aTitle','#aAuthor','#aIsbn'].forEach(s=>$(s).value='');$('#aPlace').value='';curCover='';$('#aCoverPrev').innerHTML='';$('#addWarn').innerHTML=''}
 $('#addBtn').onclick=()=>addBook(false);
 var phOwner='';function renderPhWho(){const w=$('#phWho');if(!w)return;if(!phOwner&&me&&members.includes(me))phOwner=me;w.innerHTML=members.map(m=>`<button class="chip${m===phOwner?' on':''}" data-pho="${esc(m)}">${esc(m)}</button>`).join('')}
 document.addEventListener('click',e=>{const b=e.target.closest('[data-pho]');if(!b)return;phOwner=b.dataset.pho;renderPhWho()});
