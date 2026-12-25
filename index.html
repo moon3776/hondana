@@ -370,6 +370,21 @@ const fmtF=(b,m)=>(FMT[edOf(b,m).fmt]||FMT.tanko)[1];
 const PLACES=['横浜','富士','バーバのマンション','明治','2階本棚'];
 const placeOpts=v=>'<option value="">未設定</option>'+[...new Set([...PLACES,...(v&&!PLACES.includes(v)?[v]:[])])].map(p=>`<option${p===v?' selected':''}>${esc(p)}</option>`).join('');
 let db=null,books=new Map(),wishes=new Map(),members=[],limited=[],me='',loaded=false,pass='',curCover='',vmode='spine',pickFor='',pickList=null,pickBusy=false,monthMode=false;
+const SHC=[['#1F2A5C',230],['var(--acc)',338],['#0E7C7B',180],['#F2C230',45]];let shCache={};try{shCache=JSON.parse(localStorage.getItem('fb-shc')||'{}')}catch(_){}
+const shOf=(im,h)=>{if(im&&shCache[im]!=null)return SHC[shCache[im]][0];if(im)queueSh(im);return SHC[h%4][0]};
+const shQ=new Set();let shBusy=false,shSaveT=0;
+function queueSh(u){if(shCache[u]!=null||shQ.has(u))return;shQ.add(u);if(!shBusy)runSh()}
+function runSh(){const u=shQ.values().next().value;if(!u){shBusy=false;return}shBusy=true;shQ.delete(u);
+  const img=new Image();img.crossOrigin='anonymous';img.decoding='async';
+  const done=i=>{if(i!=null){shCache[u]=i;document.querySelectorAll('[data-shu]').forEach(e=>{if(e.dataset.shu===u)e.style.setProperty('--sh',SHC[i][0])});clearTimeout(shSaveT);shSaveT=setTimeout(()=>{try{localStorage.setItem('fb-shc',JSON.stringify(shCache))}catch(_){}},800)}setTimeout(runSh,0)};
+  img.onload=()=>{try{const c=document.createElement('canvas');c.width=c.height=16;const x=c.getContext('2d',{willReadFrequently:true});x.drawImage(img,0,0,16,16);const d=x.getImageData(0,0,16,16).data;
+    if(img.naturalWidth<5){done(null);return}
+    let cx=0,cy=0,ws=0,L=0;for(let k=0;k<d.length;k+=4){const r=d[k]/255,g=d[k+1]/255,b=d[k+2]/255,mx=Math.max(r,g,b),mn=Math.min(r,g,b),l=(mx+mn)/2,sat=mx===mn?0:(mx-mn)/(1-Math.abs(2*l-1));L+=l;if(mx===mn)continue;let hh=mx===r?((g-b)/(mx-mn))%6:mx===g?(b-r)/(mx-mn)+2:(r-g)/(mx-mn)+4;hh*=60;const w=sat*(1-Math.abs(2*l-1));cx+=Math.cos(hh*Math.PI/180)*w;cy+=Math.sin(hh*Math.PI/180)*w;ws+=w}
+    L/=256;let i;
+    if(ws<12||Math.hypot(cx,cy)/ws<.25){i=L>.55?0:3}
+    else{const H=(Math.atan2(cy,cx)*180/Math.PI+360)%360,comp=(H+180)%360;let best=1e9;SHC.forEach(([,hu],j)=>{const dd=Math.min(Math.abs(hu-comp),360-Math.abs(hu-comp));if(dd<best){best=dd;i=j}})}
+    done(i)}catch(_){done(null)}};
+  img.onerror=()=>done(null);img.src=u}
 const LS={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
 me=LS.get('fb-me')||'';vmode=LS.get('fb-vm')||'spine';
 const isLim=()=>limited.includes(me);
@@ -485,7 +500,7 @@ function renderShelf(){const f=$('#fil').value,q=key($('#shelfQ').value);
   $('#shelfOut').innerHTML=`<div class="pshelf n${shSz}"><div class="psh"><h3>${mm?esc(mm)+'の棚':'みんなの本'}</h3><b>${r.length}冊</b></div><div class="rsort shsort">${RSORTS.map(([k,v])=>`<button data-rsort="${k}" class="${rSort===k?'on':''}">${v}</button>`).join('')}</div><div class="pgrid${shSz===1?' spv':kindSel==='manga'?' mflow':''}" style="--col:${Math.round(shCol())}px;${WIDE()?`grid-template-columns:repeat(${shCols(($('#shelfOut').clientWidth||LW()-40)-56)},minmax(0,1fr))`:''}">`+(()=>{const one=b0=>{const b=who?edOf(b0,who):b0,h=hsh(b.title),im=safeImg(b.cover),o=b.owners||[],away=b.holder&&o.length&&!o.includes(b.holder),sw=who&&(b.status||{})[who];
     const tl=tagsOf(b0,who);
     if(shSz===1){const si=safeSpine(b.spine),w=20+h%9;return `<div class="ms shs${b.id===shSel?' sel':''}" data-id="${esc(b.id)}">${si?`<img src="${si}" alt="${esc(b.title)}">`:`<span class="nsp" style="width:${w}px;--c:hsl(${h%360} 40% 44%)">${esc(b.title)}</span>`}</div>`}
-    return `<div class="pit"><div class="cvbox"><div class="wb${b.id===shSel?' sel':''}" data-id="${esc(b.id)}" style="--c:hsl(${h%360} 40% 44%);--sh:${SH[h%4]};${cvW(b0,who)}">${im?`<img src="${esc(im)}" loading="lazy" alt="${esc(b.title)}" onerror="this.remove()">`:''}<span class="wt">${esc(b.title)}</span></div></div>${tagsH(tl)}</div>`};const col=shCol(),H=Math.round(col*1.5);
+    return `<div class="pit"><div class="cvbox"><div class="wb${b.id===shSel?' sel':''}" data-id="${esc(b.id)}" style="--c:hsl(${h%360} 40% 44%);--sh:${shOf(im,h)}" data-shu="${esc(im||'')};${cvW(b0,who)}">${im?`<img src="${esc(im)}" loading="lazy" alt="${esc(b.title)}" onerror="this.remove()">`:''}<span class="wt">${esc(b.title)}</span></div></div>${tagsH(tl)}</div>`};const col=shCol(),H=Math.round(col*1.5);
     if(shSz===1)return r.map(one).join('');return serGroups(r).map(x=>x.ser?`<div class="mser">${one(x.pick).replace('class="pit"',`class="pit" style="width:${Math.round(col)}px"`)}${spineRow(x.rest,who,H)}</div>`:one(x)).join('')})()+'</div></div>';
   $('#shelfDetail').innerHTML='';fixSpH($('#shelfOut'))}
 $('#shelfOut').onclick=e=>{const w=e.target.closest('.wb,.ms');if(!w)return;shSel=w.dataset.id;renderShelf();openBook(shSel)};
@@ -524,7 +539,7 @@ function renderRound(){
       if(vmode==='cover'){const im=safeImg(b.cover);
         const SH=['#1F2A5C','var(--acc)','#0E7C7B','#F2C230'],sm=(b.status||{})[m],away2=b.holder&&b.holder!==m;
         const tl=tagsOf(b0,m);
-        return `<div class="sp"${oid}><div class="cvbox"><div class="cv${cls}" style="background-color:${bg};--sh:${SH[h%4]};${cvW(b0,m)}">${im?`<img src="${esc(im)}" alt="${esc(b.title)}" onerror="this.parentNode.textContent=this.alt">`:esc(b.title)}</div></div>${tagsH(tl)}</div>`}
+        return `<div class="sp"${oid}><div class="cvbox"><div class="cv${cls}" style="background-color:${bg};--sh:${shOf(im,h)}" data-shu="${esc(im||'')};${cvW(b0,m)}">${im?`<img src="${esc(im)}" alt="${esc(b.title)}" onerror="this.parentNode.textContent=this.alt">`:esc(b.title)}</div></div>${tagsH(tl)}</div>`}
       const w=20+h%9,ht=103;
       const fs=Object.values(b0.status||{}).includes('want')?`<i class="fsn" style="bottom:${ht-2}px"></i>`:'',rd=Object.values(b0.status||{}).includes('reading')?`<i class="fsn rd" style="bottom:${ht-2}px"></i>`:'';
       const si=safeSpine(b.spine);if(si)return `<div class="sp"${oid}>${fs||rd}<img class="bi${cls}" src="${si}" alt="${esc(b.title)}" style="height:${ht}px">${kb}</div>`;
