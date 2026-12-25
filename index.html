@@ -682,14 +682,19 @@ async function coverByScan(id,isbn){toast('表紙を探しています…');cons
   if(!u){toast('この本の表紙は見つかりませんでした',true);await save(bdoc(id).update({isbn}));return}await save(bdoc(id).update({cover:u,isbn,coverTry:Date.now()}),'表紙');toast('表紙を入れました')}
 async function checkIsbn(isbn){const q=$('#q');const hit=find(isbn);if(hit.length){q.value=isbn;renderCheck();return}
   toast('調べています…');const r=await lookup(isbn);q.value=r?r.title:isbn;renderCheck();if(!r)toast('本の名前が分かりませんでした。ISBNで探しています',true)}
-(()=>{const SR=window.SpeechRecognition||window.webkitSpeechRecognition,b=$('#qMic');
-  if(!SR){b.onclick=()=>toast('この端末では声の入力が使えません。キーボードのマイクを使ってください',true);return}
-  let rec=null;b.onclick=()=>{if(rec){rec.stop();return}
-    rec=new SR();rec.lang='ja-JP';rec.interimResults=true;rec.maxAlternatives=1;b.classList.add('rec');
-    rec.onresult=e=>{let t='';for(const r of e.results)t+=r[0].transcript;$('#q').value=t.replace(/[。、\s]+$/,'');renderCheck()};
-    rec.onerror=e=>{if(e.error==='not-allowed')toast('マイクが許可されていません',true)};
-    rec.onend=()=>{rec=null;b.classList.remove('rec')};
-    try{rec.start()}catch(_){rec=null;b.classList.remove('rec')}}})();
+(()=>{const SR=window.SpeechRecognition||window.webkitSpeechRecognition,b=$('#qMic'),q=$('#q'),ph=q.placeholder;
+  const inApp=/\bLine\/|FBAN|FBAV|Instagram|MicroMessenger/i.test(navigator.userAgent);
+  const fallback=msg=>{q.placeholder=ph;q.focus();toast(msg||'キーボードのマイクのボタンを押して話してください',true)};
+  if(!SR||inApp){b.onclick=()=>fallback(inApp?'LINEの中では声の入力が使えません。キーボードのマイクで話すか、Safariで開いてください':'キーボードのマイクのボタンを押して話してください');return}
+  let rec=null,got=false,tm=0;const end=()=>{clearTimeout(tm);rec=null;b.classList.remove('rec');q.placeholder=ph};
+  b.onclick=()=>{if(rec){rec.stop();return}
+    got=false;rec=new SR();rec.lang='ja-JP';rec.interimResults=true;rec.maxAlternatives=1;b.classList.add('rec');q.value='';q.placeholder='🎤 聞いています…話してください';
+    rec.onresult=e=>{got=true;let t='';for(const r of e.results)t+=r[0].transcript;q.value=t.replace(/[。、\s]+$/,'');renderCheck()};
+    rec.onerror=e=>{const r=rec;end();if(r)try{r.abort()}catch(_){}
+      fallback(e.error==='not-allowed'||e.error==='service-not-allowed'?'マイクが許可されていません。キーボードのマイクで話してください':e.error==='no-speech'?'声が聞こえませんでした。もう一度押すか、キーボードのマイクで話してください':'声の入力がうまく動きませんでした。キーボードのマイクで話してください')};
+    rec.onend=()=>{const g=got;end();if(!g&&!q.value)fallback('声が聞こえませんでした。キーボードのマイクで話してください')};
+    tm=setTimeout(()=>{if(!got&&rec){try{rec.abort()}catch(_){}}},7000);
+    try{rec.start()}catch(_){end();fallback()}}})();
 
 async function addBook(force){
   if(!needMe())return;
