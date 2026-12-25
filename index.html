@@ -842,6 +842,8 @@ if('serviceWorker' in navigator){let hadCtl=!!navigator.serviceWorker.controller
 #roundWrap .zone .in{height:auto!important;min-height:100%;overflow:visible!important;border:0!important;will-change:transform;backface-visibility:hidden;-webkit-backface-visibility:hidden;padding-bottom:18px!important}
 .rbtns #vm{white-space:nowrap;font-size:15px!important;padding:8px 10px!important}
 #roundWrap .zone:not(.sel) .inw{touch-action:auto}
+html,body{overflow-x:hidden;overflow-x:clip;max-width:100%}
+#roundWrap{overflow:hidden;overflow:clip;touch-action:pan-y}
 .mser{grid-column:1/-1;display:flex;align-items:flex-end;gap:10px;min-width:0}
 .mser>.pit,.mser>.sp{flex:none}
 .msp{display:flex;align-items:flex-end;gap:2px;flex-wrap:wrap;min-width:0;flex:1}
