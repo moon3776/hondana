@@ -519,7 +519,7 @@ function renderRound(){
       return `<div class="sp"${oid}>${fs||rd}<div class="b${cls}" style="width:${w}px;height:${ht}px;background-color:${bg}">${esc(b.title)}</div>${kb}</div>`};
     const cCol=wd?130:Math.round((cw-60)/3),covH=Math.round(cCol*1.5);
     const sp=vmode==='cover'?serGroups(bs).map(x=>x.ser?`<div class="mser" style="--col:${cCol}px">${one(x.pick).replace('class="sp"','class="sp" style="width:var(--col)"')}${spineRow(x.rest,m,covH)}</div>`:one(x)).join(''):bs.map(one).join('');
-    return `<div class="zone${i===rsel?' sel':''}" data-i="${i}" style="${cm?`left:${-cw/2}px;width:${cw}px;`:wd?`left:${-Math.round(cw/K/2)}px;width:${Math.round(cw/K)}px;height:300px!important;`:''}transform:rotateY(${-(i-(n-1)/2)*RSTEP}deg) translateZ(${-R}px)${K>1?` scale(${K.toFixed(3)})`:''}"><h4>${esc(m)}</h4><div class="inw"><div class="in${cm&&kindSel==='manga'?' mflow':''}" style="--col:${wd?130:Math.round((cw-60)/3)}px">${sp}</div></div></div>`}).join('');requestAnimationFrame(()=>{fixSpH(st);if(cm&&!wd){const it=st.querySelector('.zone.sel .in>.sp');if(it&&it.offsetHeight>40){const zh=Math.round(34+10+(it.offsetHeight+16)*2.45);wrap.style.setProperty('--zh',zh+'px')}}});
+    return `<div class="zone${i===rsel?' sel':''}" data-i="${i}" style="${cm?`left:${-cw/2}px;width:${cw}px;`:wd?`left:${-Math.round(cw/K/2)}px;width:${Math.round(cw/K)}px;height:300px!important;`:''}transform:rotateY(${-(i-(n-1)/2)*RSTEP}deg) translateZ(${-R}px)${K>1?` scale(${K.toFixed(3)})`:''}"><h4>${esc(m)}</h4><div class="inw"><div class="in${cm&&kindSel==='manga'?' mflow':''}" style="--col:${wd?130:Math.round((cw-60)/3)}px">${sp}</div></div></div>`}).join('');requestAnimationFrame(()=>{fixSpH(st);if(cm){const it=st.querySelector('.zone.sel .in>.sp');if(it&&it.offsetHeight>40){const zh=Math.round(34+10+(it.offsetHeight+16)*2.45);wrap.style.setProperty('--zh',zh+'px')}}});
   $('#rWho').innerHTML='<span class="hint">だれの棚を見る？（押すと切り替わります）</span>'+members.map((n,i)=>`<button data-rw="${i}" class="${i===rsel?'on':''}">${esc(n)}</button>`).join('');
   $('#rL').textContent=rsel>0?'◀ '+members[rsel-1]:'◀';$('#rR').textContent=rsel<members.length-1?members[rsel+1]+' ▶':'▶';$('#rL').disabled=rsel<=0;$('#rR').disabled=rsel>=members.length-1;
   const m=members[rsel],mine=[...books].filter(([id,b])=>(b.owners||[]).includes(m)&&kindOk(b)).map(([id,b])=>({id,...b})).sort(rSortFn());
@@ -877,9 +877,9 @@ main,section.panel{max-width:100vw;overflow-x:hidden;overflow-x:clip}
 .mflow>.mser{flex:0 1 auto;max-width:100%;grid-column:auto}
 .mflow .msp{flex:0 1 auto;min-width:0}
 @media (min-width:900px){main{max-width:1240px!important}}
-#roundWrap.wide.cvm{height:560px!important}
-#roundWrap.wide.cvm #stage{height:520px!important;top:14px!important}
-#roundWrap.wide.cvm .zone{height:520px!important;padding:34px 12px 12px!important}
+#roundWrap.wide.cvm{height:calc(var(--zh,560px) + 40px)!important}
+#roundWrap.wide.cvm #stage{height:var(--zh,560px)!important;top:14px!important}
+#roundWrap.wide.cvm .zone{height:var(--zh,560px)!important;padding:34px 12px 12px!important}
 #roundWrap.wide:not(.cvm) #stage{height:300px!important}
 @media (min-width:900px){
  #p-round.on{display:grid;grid-template-columns:200px minmax(0,1fr);column-gap:18px;align-items:start}
