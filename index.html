@@ -476,13 +476,13 @@ function renderNow(){const out=$('#nowOut');
 
 let shSel='',shSz=+(LS.get('fb-sz')||4);
 var pieBy=LS.get('fb-pie2')||'genre';if(pieBy==='owner')pieBy='genre';var GENRES=['小説','エッセイ・詩','科学','歴史・伝記','暮らし','物理','英語','国語・社会','その他'];const PIEBY=[['genre','分野'],['kind','種類'],['read','読んだ'],['place','置き場所'],['fmt','大きさ']];
-function renderPie(r,mm){const seg=$('#pieSeg');if(!seg)return;seg.innerHTML=PIEBY.map(([k,v])=>`<button data-pie="${k}" class="${pieBy===k?'on':''}">${v}</button>`).join('');
-  const all=[...books].map(([id,b])=>({id,...b})).filter(b=>!mm||(b.owners||[]).includes(mm)),c={};
+function renderPie(r,mm){const seg=$('#pieSeg');if(!seg)return;const PB=PIEBY.filter(([k])=>!(kindSel==='manga'&&k==='fmt')&&k!=='kind');if(!PB.some(([k])=>k===pieBy))pieBy='genre';seg.innerHTML=PB.map(([k,v])=>`<button data-pie="${k}" class="${pieBy===k?'on':''}">${v}</button>`).join('');
+  const all=[...books].map(([id,b])=>({id,...b})).filter(b=>(!mm||(b.owners||[]).includes(mm))&&kindOk(b)),c={};
   const FN={oban:'大判',tanko:'単行本',bunko:'文庫',shinsho:'新書'};
-  all.forEach(b=>{let ks;if(pieBy==='genre')ks=[isManga(b)?'漫画':(b.genre||'未分類')];else if(pieBy==='kind')ks=[isStudy(b)?'参考書':isManga(b)?'漫画':'本'];else if(pieBy==='owner')ks=(b.owners||[]).length?b.owners:['だれも持っていない'];else if(pieBy==='read'){const who=mm||me,st=(b.status||{})[who];ks=[st==='done'?'読んだ':st==='reading'?'読書中':st==='want'?'読みたい':'まだ']}else if(pieBy==='place')ks=[b.place||'未設定'];else ks=[FN[b.fmt]||'単行本'];ks.forEach(k=>c[k]=(c[k]||0)+1)});
+  all.forEach(b=>{let ks;if(pieBy==='genre')ks=[b.genre||'未分類'];else if(pieBy==='kind')ks=[isStudy(b)?'参考書':isManga(b)?'漫画':'本'];else if(pieBy==='owner')ks=(b.owners||[]).length?b.owners:['だれも持っていない'];else if(pieBy==='read'){const who=mm||me,st=(b.status||{})[who];ks=[st==='done'?'読んだ':st==='reading'?'読書中':st==='want'?'読みたい':'まだ']}else if(pieBy==='place')ks=[b.place||'未設定'];else ks=[FN[b.fmt]||'単行本'];ks.forEach(k=>c[k]=(c[k]||0)+1)});
   const ent=Object.entries(c).sort((a,b)=>b[1]-a[1]),tot=ent.reduce((t,e)=>t+e[1],0)||1,COL=['#A8285A','#1F2A5C','#0E7C7B','#F2C230','#E07A3F','#6B4FA0','#7A8B3C','#999'];
   let acc=0;const g=ent.map(([k,n],i)=>{const a=acc/tot*360;acc+=n;return `${COL[i%COL.length]} ${a}deg ${acc/tot*360}deg`}).join(',');
-  $('#pieOut').innerHTML=`<div class="pie"><div class="pc" style="background:conic-gradient(${g})"></div><ul>${ent.map(([k,n],i)=>`<li><i style="background:${COL[i%COL.length]}"></i>${esc(k)}<b>${n}冊</b><span>${Math.round(n/tot*100)}%</span></li>`).join('')}</ul></div>${pieBy==='read'?`<p class="hint">${esc(mm||me||'')}の読書の状態です</p>`:''}`}
+  $('#pieOut').innerHTML=`<p class="hint" style="margin:6px 0 0">${kindSel==='manga'?'漫画':kindSel==='study'?'参考書':'本'}${all.length}冊の内訳</p><div class="pie"><div class="pc" style="background:conic-gradient(${g})"></div><ul>${ent.map(([k,n],i)=>`<li><i style="background:${COL[i%COL.length]}"></i>${esc(k)}<b>${n}冊</b><span>${Math.round(n/tot*100)}%</span></li>`).join('')}</ul></div>${pieBy==='read'?`<p class="hint">${esc(mm||me||'')}の読書の状態です</p>`:''}`}
 document.addEventListener('click',e=>{const b=e.target.closest('[data-pie]');if(!b)return;pieBy=b.dataset.pie;LS.set('fb-pie2',pieBy);renderShelf()});
 function renderShelf(){const f=$('#fil').value,q=key($('#shelfQ').value);
   const sm=$('#shMem');if(sm.options.length!==members.length+1){const cur=sm.value;sm.innerHTML='<option value="">みんなの本</option>'+members.map(n=>`<option>${esc(n)}</option>`).join('');sm.value=members.includes(cur)?cur:(members.includes(me)?me:'')}
