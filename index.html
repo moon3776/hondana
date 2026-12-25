@@ -372,11 +372,11 @@ const placeOpts=v=>'<option value="">未設定</option>'+[...new Set([...PLACES,
 let db=null,books=new Map(),wishes=new Map(),members=[],limited=[],me='',loaded=false,pass='',curCover='',vmode='spine',pickFor='',pickList=null,pickBusy=false,monthMode=false;
 const SHC=[['#1F2A5C',230],['var(--acc)',338],['#0E7C7B',180],['#F2C230',45]];let shCache={};try{shCache=JSON.parse(localStorage.getItem('fb-shc')||'{}')}catch(_){}
 const shOf=(im,h)=>{if(im&&shCache[im]!=null)return SHC[shCache[im]][0];if(im)queueSh(im);return SHC[h%4][0]};
-const shQ=new Set();let shBusy=false,shSaveT=0;
-function queueSh(u){if(shCache[u]!=null||shQ.has(u))return;shQ.add(u);if(!shBusy)runSh()}
+const shQ=new Set(),shFail=new Set();let shBusy=false,shSaveT=0;
+function queueSh(u){if(shCache[u]!=null||shQ.has(u)||shFail.has(u))return;shQ.add(u);if(!shBusy)runSh()}
 function runSh(){const u=shQ.values().next().value;if(!u){shBusy=false;return}shBusy=true;shQ.delete(u);
   const img=new Image();img.crossOrigin='anonymous';img.decoding='async';
-  const done=i=>{if(i!=null){shCache[u]=i;document.querySelectorAll('[data-shu]').forEach(e=>{if(e.dataset.shu===u)e.style.setProperty('--sh',SHC[i][0])});clearTimeout(shSaveT);shSaveT=setTimeout(()=>{try{localStorage.setItem('fb-shc',JSON.stringify(shCache))}catch(_){}},800)}setTimeout(runSh,0)};
+  const done=i=>{if(i==null)shFail.add(u);if(i!=null){shCache[u]=i;document.querySelectorAll('[data-shu]').forEach(e=>{if(e.dataset.shu===u)e.style.setProperty('--sh',SHC[i][0])});clearTimeout(shSaveT);shSaveT=setTimeout(()=>{try{localStorage.setItem('fb-shc',JSON.stringify(shCache))}catch(_){}},800)}setTimeout(runSh,0)};
   img.onload=()=>{try{const c=document.createElement('canvas');c.width=c.height=16;const x=c.getContext('2d',{willReadFrequently:true});x.drawImage(img,0,0,16,16);const d=x.getImageData(0,0,16,16).data;
     if(img.naturalWidth<5){done(null);return}
     let cx=0,cy=0,ws=0,L=0;for(let k=0;k<d.length;k+=4){const r=d[k]/255,g=d[k+1]/255,b=d[k+2]/255,mx=Math.max(r,g,b),mn=Math.min(r,g,b),l=(mx+mn)/2,sat=mx===mn?0:(mx-mn)/(1-Math.abs(2*l-1));L+=l;if(mx===mn)continue;let hh=mx===r?((g-b)/(mx-mn))%6:mx===g?(b-r)/(mx-mn)+2:(r-g)/(mx-mn)+4;hh*=60;const w=sat*(1-Math.abs(2*l-1));cx+=Math.cos(hh*Math.PI/180)*w;cy+=Math.sin(hh*Math.PI/180)*w;ws+=w}
