@@ -466,7 +466,7 @@ function renderShelf(){const f=$('#fil').value,q=key($('#shelfQ').value);
   $('#shelfCount').textContent='';
   if(!r.length){$('#shelfOut').innerHTML='<div class="empty">該当する本がありません</div>';$('#shelfDetail').innerHTML='';return}
   const who=mm||me,SH=['#1F2A5C','var(--acc)','#0E7C7B','#F2C230'];
-  $('#shelfOut').innerHTML=`<div class="pshelf n${shSz}"><div class="psh"><h3>${mm?esc(mm)+'の棚':'みんなの本'}</h3><b>${r.length}冊</b></div><div class="pgrid">`+(()=>{const one=b0=>{const b=who?edOf(b0,who):b0,h=hsh(b.title),im=safeImg(b.cover),o=b.owners||[],away=b.holder&&o.length&&!o.includes(b.holder),sw=who&&(b.status||{})[who];
+  $('#shelfOut').innerHTML=`<div class="pshelf n${shSz}"><div class="psh"><h3>${mm?esc(mm)+'の棚':'みんなの本'}</h3><b>${r.length}冊</b></div><div class="pgrid${kindSel==='manga'?' mflow':''}" style="--col:${Math.round((($('#shelfOut').clientWidth||LW()-40)-(shSz-1)*14)/shSz)}px">`+(()=>{const one=b0=>{const b=who?edOf(b0,who):b0,h=hsh(b.title),im=safeImg(b.cover),o=b.owners||[],away=b.holder&&o.length&&!o.includes(b.holder),sw=who&&(b.status||{})[who];
     const tl=tagsOf(b0,who);
     return `<div class="pit"><div class="cvbox"><div class="wb${b.id===shSel?' sel':''}" data-id="${esc(b.id)}" style="--c:hsl(${h%360} 40% 44%);--sh:${SH[h%4]};${cvW(b0,who)}">${im?`<img src="${esc(im)}" loading="lazy" alt="${esc(b.title)}" onerror="this.remove()">`:''}<span class="wt">${esc(b.title)}</span></div></div>${tagsH(tl)}</div>`};const W=$('#shelfOut').clientWidth||LW()-40,col=(W-(shSz-1)*14)/shSz,H=Math.round(col*1.5);
     return serGroups(r).map(x=>x.ser?`<div class="mser">${one(x.pick).replace('class="pit"',`class="pit" style="width:${Math.round(col)}px"`)}${spineRow(x.rest,who,H)}</div>`:one(x)).join('')})()+'</div></div>';
@@ -514,7 +514,7 @@ function renderRound(){
       return `<div class="sp"${oid}>${fs||rd}<div class="b${cls}" style="width:${w}px;height:${ht}px;background-color:${bg}">${esc(b.title)}</div>${kb}</div>`};
     const covH=Math.round((cw-60)/3*1.5);
     const sp=vmode==='cover'?serGroups(bs).map(x=>x.ser?`<div class="mser" style="--col:${Math.round((cw-60)/3)}px">${one(x.pick).replace('class="sp"','class="sp" style="width:var(--col)"')}${spineRow(x.rest,m,covH)}</div>`:one(x)).join(''):bs.map(one).join('');
-    return `<div class="zone${i===rsel?' sel':''}" data-i="${i}" style="${cm?`left:${-cw/2}px;width:${cw}px;`:''}transform:rotateY(${-(i-(n-1)/2)*RSTEP}deg) translateZ(${-R}px)${K>1?` scale(${K.toFixed(3)})`:''}"><h4>${esc(m)}</h4><div class="inw"><div class="in">${sp}</div></div></div>`}).join('');
+    return `<div class="zone${i===rsel?' sel':''}" data-i="${i}" style="${cm?`left:${-cw/2}px;width:${cw}px;`:''}transform:rotateY(${-(i-(n-1)/2)*RSTEP}deg) translateZ(${-R}px)${K>1?` scale(${K.toFixed(3)})`:''}"><h4>${esc(m)}</h4><div class="inw"><div class="in${cm&&kindSel==='manga'?' mflow':''}" style="--col:${Math.round((cw-60)/3)}px">${sp}</div></div></div>`}).join('');
   $('#rWho').innerHTML='<span class="hint">だれの棚を見る？（押すと切り替わります）</span>'+members.map((n,i)=>`<button data-rw="${i}" class="${i===rsel?'on':''}">${esc(n)}</button>`).join('');
   $('#rL').textContent=rsel>0?'◀ '+members[rsel-1]:'◀';$('#rR').textContent=rsel<members.length-1?members[rsel+1]+' ▶':'▶';$('#rL').disabled=rsel<=0;$('#rR').disabled=rsel>=members.length-1;
   const m=members[rsel],mine=[...books].filter(([id,b])=>(b.owners||[]).includes(m)&&kindOk(b)).map(([id,b])=>({id,...b})).sort(rSortFn());
@@ -864,6 +864,10 @@ html,body{overflow-x:hidden;overflow-x:clip;max-width:100%}
 .rbtns #vm{flex:1;min-width:0}
 #rL,#rR{padding:8px 10px!important;font-size:14px!important;white-space:nowrap;max-width:32%;overflow:hidden;text-overflow:ellipsis}#rL:disabled,#rR:disabled{opacity:.35}
 main,section.panel{max-width:100vw;overflow-x:hidden;overflow-x:clip}
+.mflow{display:flex!important;flex-wrap:wrap;align-items:flex-start;gap:16px 14px!important}
+.mflow>.sp,.mflow>.pit{width:var(--col)!important;flex:none}
+.mflow>.mser{flex:0 1 auto;max-width:100%;grid-column:auto}
+.mflow .msp{flex:0 1 auto;min-width:0}
 .mser{grid-column:1/-1;display:flex;align-items:flex-end;gap:10px;min-width:0}
 .mser>.pit,.mser>.sp{flex:none}
 .msp{display:flex;align-items:flex-end;gap:2px;flex-wrap:wrap;min-width:0;flex:1}
