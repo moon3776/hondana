@@ -44,13 +44,13 @@ main{padding:14px;max-width:720px;margin:0 auto}
 .btn:disabled{opacity:.5}
 </style>
 <header>
-  <div class="top"><h1>うちの本棚</h1><div class="tools"><button id="fs" aria-label="文字の大きさ">🔍 文字を大きく</button><label>私は <select id="me"></select></label></div></div>
+  <div class="top"><h1>うちの本棚</h1><div class="tools"><button id="hdAdd" data-t2="add">＋追加</button><button id="fs" aria-label="文字の大きさ">🔍 文字を大きく</button><label>私は <select id="me"></select></label></div></div>
   <nav id="nav">
-    <button data-t="check">買う前チェック</button>
-    <button data-t="round" class="on">ぐるっと棚</button>
-    <button data-t="now">読書中</button>
-    <button data-t="shelf">本棚</button>
-    <button data-t="wish">欲しい本</button>
+    <button data-t="check"><span class="ic">🔍</span><span class="lg">買う前チェック</span><span class="sh">チェック</span></button>
+    <button data-t="round" class="on"><span class="ic">🔄</span><span class="lg">ぐるっと棚</span><span class="sh">ぐるっと棚</span></button>
+    <button data-t="now"><span class="ic">📖</span><span class="lg">読書中</span><span class="sh">読書中</span></button>
+    <button data-t="shelf"><span class="ic">📚</span><span class="lg">本棚</span><span class="sh">本棚</span></button>
+    <button data-t="wish"><span class="ic">⭐</span><span class="lg">欲しい本</span><span class="sh">欲しい本</span></button>
     <button data-t="add">追加</button>
     <button data-t="family">家族</button>
   </nav>
@@ -132,7 +132,7 @@ main{padding:14px;max-width:720px;margin:0 auto}
     </style>
 <div id="rWho" class="shwho"></div><div id="roundWrap"><div id="stage"></div></div>
     <div class="rbtns"><button id="rL" aria-label="左へ">◀</button><button id="vm">表紙で見る</button><div class="ktog sm"><button data-kind="book">本</button><button data-kind="manga">漫画</button><button data-kind="study">参考書</button></div><button id="rR" aria-label="右へ">▶</button></div>
-    <div class="hint" style="text-align:center;margin-top:0">横にスワイプで切り替え、本をタップで詳しく　「かぶり」＝2人以上が持っている本　「貸出中」＝家族に貸している本</div>
+    <div class="hint" style="text-align:center;margin-top:0">「かぶり」＝2人以上が持っている本　「貸出中」＝家族に貸している本</div>
     <div id="roundDetail"></div>
   </section>
 
@@ -524,7 +524,7 @@ function renderWish(){const r=[...wishes].map(([id,b])=>({id,...b})).sort((a,b)=
 
 function renderMembers(){
   $('#memList').innerHTML=members.length?members.map((n,i)=>`<div class="mem"><span>${esc(n)}</span><label><input type="checkbox" data-lim="${i}"${limited.includes(n)?' checked':''}>見る・追加だけ</label><span class="mb"><button data-rn="${i}">名前を変える</button><button data-i="${i}">削除</button></span></div>`).join(''):'<div class="empty">まだ誰もいません。最初に自分の名前を追加してください。</div>';
-  const sel=$('#me');sel.innerHTML='<option value="">選択</option>'+members.map(n=>`<option${n===me?' selected':''}>${esc(n)}</option>`).join('');
+  const sel=$('#me');sel.innerHTML='<option value="">選択</option>'+members.map(n=>`<option${n===me?' selected':''}>${esc(n)}</option>`).join('')+(isLim()?'':'<option value="__fam">家族を編集…</option>');
   const fam=document.querySelector('nav [data-t=family]');fam.style.display=isLim()?'none':'';
   if(isLim()&&$('#p-family').classList.contains('on'))tab('check');
   const ps=new Set(PLACES);[...books.values()].forEach(b=>{if(b.place)ps.add(b.place)});
@@ -793,12 +793,12 @@ $('#memList').onclick=async e=>{const rn=e.target.dataset.rn;if(rn!==undefined){
   if(me===old){me=nv;LS.set('fb-me',me)}await pull();toast('「'+nv+'」に変えました')}catch(_){toast('通信できませんでした。もう一度試してください',true)}return}
   const i=e.target.dataset.i;if(i===undefined)return;if(e.target.dataset.armed){saveMembers(members.filter((_,j)=>j!==+i));return}
   e.target.dataset.armed=1;e.target.textContent='本当に削除？';setTimeout(()=>{e.target.dataset.armed='';e.target.textContent='削除'},3000)};
-$('#me').onchange=e=>{me=e.target.value;LS.set('fb-me',me);renderAll()};
+$('#me').onchange=e=>{if(e.target.value==='__fam'){e.target.value=me||'';tab('family');return}me=e.target.value;LS.set('fb-me',me);renderAll()};
 
 /* ---- タブ・入力・文字サイズ ---- */
 function tab(t){if(t==='family'&&isLim())t='check';
   document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.t===t));document.querySelectorAll('.panel').forEach(p=>p.classList.toggle('on',p.id==='p-'+t));LS.set('fb-tab',t);scrollTo(0,0);if(t==='round'&&loaded)renderRound()}
-$('#nav').onclick=e=>{if(e.target.dataset.t)tab(e.target.dataset.t)};
+$('#nav').onclick=e=>{const b=e.target.closest('[data-t]');if(b)tab(b.dataset.t)};$('#hdAdd').onclick=()=>tab('add');
 $('#q').oninput=renderCheck;$('#shelfQ').oninput=renderShelf;$('#fil').onchange=renderShelf;
 function applyFs(){const b=LS.get('fb-big')==='1';document.body.classList.toggle('big',b);$('#fs').textContent=b?'文字を標準に':'🔍 文字を大きく'}
 $('#fs').onclick=()=>{LS.set('fb-big',LS.get('fb-big')==='1'?'0':'1');applyFs()};applyFs();
@@ -1000,6 +1000,28 @@ html.tight .rdh{flex-direction:column;align-items:flex-start}
 
 .zempty{grid-column:1/-1;width:100%;align-self:center;text-align:center;font-weight:800;font-size:15px;color:#555;padding:30px 10px;line-height:1.6;writing-mode:horizontal-tb}
 html.tight .ktog.sm button[data-kind=study]{font-size:13px!important;padding:7px 8px!important}
+
+/* ---- bottom tab bar on phones ---- */
+nav#nav .ic,nav#nav .sh{display:none}
+#hdAdd{display:none}
+@media (max-width:899px){
+ body{padding-bottom:calc(66px + env(safe-area-inset-bottom))!important}
+ nav#nav{position:fixed!important;left:0;right:0;bottom:0;z-index:30;background:#fff!important;border-top:2.5px solid #111;display:flex!important;flex-wrap:nowrap!important;gap:0!important;margin:0!important;padding:0 0 env(safe-area-inset-bottom)!important;overflow:visible!important}
+ nav#nav button{flex:1 1 0!important;min-width:0;border:0!important;background:#fff!important;color:#555!important;padding:6px 1px 5px!important;font-size:11px!important;font-weight:800!important;display:flex!important;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-height:56px;box-shadow:none!important;white-space:nowrap}
+ nav#nav button .ic{display:block;font-size:21px;line-height:1}
+ nav#nav button .lg{display:none}nav#nav button .sh{display:block;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+ nav#nav button.on{color:var(--acc)!important;background:#F7E1EA!important}
+ nav#nav button[data-t=add],nav#nav button[data-t=family]{display:none!important}
+ #hdAdd{display:inline-block;background:#fff;color:#111;border:2px solid #111;font-weight:900;font-size:14px;padding:6px 10px;white-space:nowrap;min-height:40px}
+ header{padding-bottom:10px!important}
+ aside{z-index:40!important}
+}
+/* ---- one shelf switcher ---- */
+#rL,#rR{display:none!important}
+/* ---- quieter controls, covers lead ---- */
+main button,header .tools button,#hdAdd,.chips .chip,#shWho button,#rWho button,.shsort button,.rsort button,.seg,.ktog.sm button{box-shadow:none!important}
+#shWho button,#rWho button{border-width:2px!important}
+#fs{box-shadow:none!important;border-width:2px!important}
 </style>
 </body>
 </html>
