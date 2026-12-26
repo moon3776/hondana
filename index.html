@@ -555,7 +555,7 @@ function renderRound(){
       return `<div class="sp"${oid}>${fs||rd}<div class="b${cls}" style="width:${w}px;height:${ht}px;background-color:${bg}">${esc(b.title)}</div>${kb}</div>`};
     const cCol=wd?130:Math.round((cw-60)/3),covH=Math.round(cCol*1.5);
     const sp=vmode==='cover'?serGroups(bs).map(x=>x.ser?`<div class="mser" style="--col:${cCol}px">${one(x.pick).replace('class="sp"','class="sp" style="width:var(--col)"')}${spineRow(x.rest,m,covH)}</div>`:one(x)).join(''):bs.map(one).join('');
-    return `<div class="zone${i===rsel?' sel':''}" data-i="${i}" style="${cm?`left:${-cw/2}px;width:${cw}px;`:wd?`left:${-Math.round(cw/K/2)}px;width:${Math.round(cw/K)}px;height:300px!important;`:''}transform:rotateY(${-(i-(n-1)/2)*RSTEP}deg) translateZ(${-R}px)${K>1?` scale(${K.toFixed(3)})`:''}"><h4>${esc(m)}</h4><div class="inw"><div class="in${cm&&kindSel==='manga'?' mflow':''}" style="--col:${wd?130:Math.round((cw-60)/3)}px">${sp}</div></div></div>`}).join('');requestAnimationFrame(()=>{fixSpH(st);if(cm){const its=[...st.querySelectorAll('.zone.sel .in>.sp')].slice(0,4),rh=Math.max(0,...its.map(x=>x.offsetHeight));if(rh>40){let zh=Math.round(34+10+(rh+16)*(wd?2.45:3.45));if(!wd)zh=Math.max(zh,Math.round(innerHeight*.7));wrap.style.setProperty('--zh',zh+'px')}}});
+    return `<div class="zone${i===rsel?' sel':''}" data-i="${i}" style="${cm?`left:${-cw/2}px;width:${cw}px;`:wd?`left:${-Math.round(cw/K/2)}px;width:${Math.round(cw/K)}px;height:300px!important;`:''}transform:rotateY(${-(i-(n-1)/2)*RSTEP}deg) translateZ(${-R}px)${K>1?` scale(${K.toFixed(3)})`:''}"><h4>${esc(m)}</h4><div class="inw"><div class="in${cm&&kindSel==='manga'?' mflow':''}" style="--col:${wd?130:Math.round((cw-60)/3)}px">${sp||(()=>{const oth=[...books.values()].filter(b=>(b.owners||[]).includes(m)&&!kindOk(b)).length;return `<div class="zempty">${esc(m)}の${kindSel==='manga'?'漫画':kindSel==='study'?'参考書':'本'}はまだ登録されていません${oth?`<br>（ほかの種類が${oth}冊あります）`:''}</div>`})()}</div></div></div>`}).join('');requestAnimationFrame(()=>{fixSpH(st);if(cm){const its=[...st.querySelectorAll('.zone.sel .in>.sp')].slice(0,4),rh=Math.max(0,...its.map(x=>x.offsetHeight));if(rh>40){let zh=Math.round(34+10+(rh+16)*(wd?2.45:3.45));if(!wd)zh=Math.max(zh,Math.round(innerHeight*.7));wrap.style.setProperty('--zh',zh+'px')}}});
   $('#rWho').innerHTML='<span class="hint">だれの棚を見る？（押すと切り替わります）</span>'+members.map((n,i)=>`<button data-rw="${i}" class="${i===rsel?'on':''}">${esc(n)}</button>`).join('');
   $('#rL').textContent=rsel>0?'◀ '+members[rsel-1]:'◀';$('#rR').textContent=rsel<members.length-1?members[rsel+1]+' ▶':'▶';$('#rL').disabled=rsel<=0;$('#rR').disabled=rsel>=members.length-1;
   const m=members[rsel],mine=groupSer([...books].filter(([id,b])=>(b.owners||[]).includes(m)&&kindOk(b)).map(([id,b])=>({id,...b})).sort(rSortFn(m)));
@@ -997,6 +997,9 @@ html.tight #fs{font-size:12px!important;padding:4px 6px!important;min-height:36p
 html.tight nav{flex-wrap:nowrap!important;overflow-x:auto!important;padding-bottom:8px;margin-top:6px!important}
 html.tight nav button{flex:none!important;white-space:nowrap!important;padding:4px 10px!important;min-height:38px}
 html.tight .rdh{flex-direction:column;align-items:flex-start}
+
+.zempty{grid-column:1/-1;width:100%;align-self:center;text-align:center;font-weight:800;font-size:15px;color:#555;padding:30px 10px;line-height:1.6;writing-mode:horizontal-tb}
+html.tight .ktog.sm button[data-kind=study]{font-size:13px!important;padding:7px 8px!important}
 </style>
 </body>
 </html>
